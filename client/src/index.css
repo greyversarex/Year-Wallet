@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -9,59 +9,59 @@
   --font-body: 'Plus Jakarta Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Base Palette */
-  --background: 210 20% 98%;
-  --foreground: 220 15% 15%;
+  /* Modern Gradient Palette */
+  --background: 210 40% 98%;
+  --foreground: 220 20% 12%;
   
-  /* Primary Brand - Sophisticated Blue/Slate */
-  --primary: 220 15% 20%;
-  --primary-foreground: 0 0% 100%;
+  /* Premium Primary - Deep Indigo */
+  --primary: 222 47% 11%;
+  --primary-foreground: 210 40% 98%;
   
   /* Card & UI */
   --card: 0 0% 100%;
-  --card-foreground: 220 15% 15%;
+  --card-foreground: 220 20% 12%;
   --popover: 0 0% 100%;
-  --popover-foreground: 220 15% 15%;
+  --popover-foreground: 220 20% 12%;
   
-  /* Semantic Colors */
-  --income: 142 65% 38%;     /* Deep Green */
+  /* Semantic Colors - Vibrant */
+  --income: 142 70% 45%;     /* Vibrant Green */
   --income-foreground: 145 80% 96%;
-  --expense: 346 75% 55%;    /* Soft Red */
+  --expense: 346 85% 56%;    /* Vibrant Red */
   --expense-foreground: 350 100% 98%;
-  --optional: 35 90% 50%;    /* Amber/Orange */
+  --optional: 38 92% 50%;    /* Vibrant Orange */
   
-  --muted: 210 20% 96%;
-  --muted-foreground: 220 10% 45%;
-  --border: 220 15% 90%;
-  --input: 220 15% 90%;
-  --ring: 220 15% 20%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 220 15% 50%;
+  --border: 220 20% 88%;
+  --input: 220 20% 92%;
+  --ring: 222 47% 11%;
   
   --radius: 1rem;
 }
 
 .dark {
-  --background: 224 71% 4%;
-  --foreground: 210 20% 98%;
+  --background: 217 39% 5%;
+  --foreground: 210 40% 98%;
   
-  --primary: 210 20% 98%;
-  --primary-foreground: 220.9 39.3% 11%;
+  --primary: 210 40% 98%;
+  --primary-foreground: 217 39% 5%;
   
-  --card: 222 47% 7%;
-  --card-foreground: 210 20% 98%;
-  --popover: 222 47% 7%;
-  --popover-foreground: 210 20% 98%;
+  --card: 217 33% 9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 217 33% 9%;
+  --popover-foreground: 210 40% 98%;
   
-  --income: 142 70% 45%;
+  --income: 142 70% 50%;
   --income-foreground: 145 80% 5%;
-  --expense: 346 85% 60%;
+  --expense: 346 85% 62%;
   --expense-foreground: 350 100% 10%;
-  --optional: 35 90% 60%;
+  --optional: 38 92% 58%;
   
-  --muted: 223 47% 11%;
-  --muted-foreground: 215 20% 65%;
-  --border: 216 34% 17%;
-  --input: 216 34% 17%;
-  --ring: 216 34% 80%;
+  --muted: 217 33% 16%;
+  --muted-foreground: 215 25% 65%;
+  --border: 217 33% 15%;
+  --input: 217 33% 15%;
+  --ring: 210 40% 98%;
 }
 
 @layer base {
@@ -73,7 +73,7 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-semibold tracking-tight;
+    @apply font-display font-bold tracking-tight;
   }
 }
 
@@ -86,7 +86,7 @@
     @apply bg-white/80 dark:bg-black/50 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-lg;
   }
   
-  /* Custom Scrollbar for timeline */
+  /* Custom Scrollbar */
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -97,6 +97,24 @@
   .custom-scrollbar::-webkit-scrollbar-thumb {
     @apply bg-border rounded-full hover:bg-muted-foreground/50 transition-colors;
   }
+
+  /* Gradient backgrounds */
+  .gradient-primary {
+    @apply bg-gradient-to-br from-primary via-primary to-primary/80;
+  }
+
+  .gradient-income {
+    @apply bg-gradient-to-br from-[hsl(var(--income))] to-[hsl(var(--income))/80];
+  }
+
+  .gradient-expense {
+    @apply bg-gradient-to-br from-[hsl(var(--expense))] to-[hsl(var(--expense))/80];
+  }
+
+  /* Subtle hover effects */
+  .card-hover {
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-primary/20;
+  }
 }
 
 /* Animations */
@@ -105,8 +123,26 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
 .animate-enter {
   animation: enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-slide-in {
+  animation: slide-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
 }
 
 .delay-100 { animation-delay: 100ms; }

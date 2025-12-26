@@ -7,14 +7,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateTransaction, useUpdateTransaction, useDeleteTransaction } from "@/hooks/use-transactions";
 import { type InsertTransaction, type Transaction } from "@shared/schema";
 import { format } from "date-fns";
-import { ArrowLeftRight, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 
 interface TransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultDate?: Date;
-  transaction?: Transaction | null; // If provided, we are in edit mode
+  transaction?: Transaction | null;
 }
 
 export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: TransactionModalProps) {
@@ -29,7 +30,6 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
   const [isOptional, setIsOptional] = useState(false);
   const [dateStr, setDateStr] = useState("");
 
-  // Initialize form when modal opens or transaction changes
   useEffect(() => {
     if (isOpen) {
       if (transaction) {
@@ -74,7 +74,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
 
   const handleDelete = async () => {
     if (!transaction) return;
-    if (confirm("Are you sure you want to delete this transaction?")) {
+    if (confirm("Вы уверены? Это действие нельзя отменить.")) {
       await deleteMutation.mutateAsync(transaction.id);
       onClose();
     }
@@ -84,19 +84,23 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px] rounded-2xl p-0 overflow-hidden bg-card border-border/50 shadow-2xl">
-        <div className={`h-2 w-full ${type === 'income' ? 'bg-[hsl(var(--income))]' : 'bg-[hsl(var(--expense))]'}`} />
+      <DialogContent className="sm:max-w-[480px] rounded-2xl p-0 overflow-hidden bg-card border-border/50 shadow-2xl">
+        <motion.div 
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          className={`h-1 w-full ${type === 'income' ? 'bg-gradient-to-r from-[hsl(var(--income))] to-[hsl(var(--income))/60]' : 'bg-gradient-to-r from-[hsl(var(--expense))] to-[hsl(var(--expense))/60]'}`} 
+        />
         
-        <div className="px-6 py-6">
-          <DialogHeader className="mb-6">
-            <DialogTitle className="flex justify-between items-center text-2xl font-display">
-              {transaction ? "Edit Transaction" : "New Transaction"}
+        <div className="px-8 py-8">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="flex justify-between items-center text-3xl font-display">
+              {transaction ? "Редактировать операцию" : "Новая операция"}
               {transaction && (
                 <Button 
                   variant="ghost" 
                   size="icon" 
                   onClick={handleDelete}
-                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
                 >
                   <Trash2 className="w-5 h-5" />
                 </Button>
@@ -104,54 +108,54 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-8">
             {/* Type Toggle */}
-            <div className="flex bg-muted rounded-xl p-1">
+            <div className="flex gap-2 bg-muted rounded-xl p-1.5">
               <button
                 type="button"
                 onClick={() => setType("income")}
                 className={cn(
-                  "flex-1 py-2 rounded-lg text-sm font-semibold transition-all duration-200",
+                  "flex-1 py-3 rounded-lg text-sm font-bold transition-all duration-200 border",
                   type === "income" 
-                    ? "bg-[hsl(var(--income))] text-[hsl(var(--income-foreground))] shadow-md" 
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-gradient-to-r from-[hsl(var(--income))] to-[hsl(var(--income))/80] text-white shadow-lg border-transparent" 
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
               >
-                Income
+                Доход
               </button>
               <button
                 type="button"
                 onClick={() => setType("expense")}
                 className={cn(
-                  "flex-1 py-2 rounded-lg text-sm font-semibold transition-all duration-200",
+                  "flex-1 py-3 rounded-lg text-sm font-bold transition-all duration-200 border",
                   type === "expense" 
-                    ? "bg-[hsl(var(--expense))] text-[hsl(var(--expense-foreground))] shadow-md" 
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-gradient-to-r from-[hsl(var(--expense))] to-[hsl(var(--expense))/80] text-white shadow-lg border-transparent" 
+                    : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
               >
-                Expense
+                Расход
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Amount</Label>
+                  <Label className="text-sm font-medium">Сумма</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-muted-foreground font-mono">$</span>
+                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">₽</span>
                     <Input
                       type="number"
                       step="0.01"
                       required
                       placeholder="0.00"
-                      className="pl-7 font-mono text-lg"
+                      className="pl-8 font-mono text-lg"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Date</Label>
+                  <Label className="text-sm font-medium">Дата</Label>
                   <Input
                     type="date"
                     required
@@ -162,25 +166,25 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
               </div>
 
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label className="text-sm font-medium">Категория</Label>
                 <Input
                   required
-                  placeholder={type === 'income' ? "e.g., Salary, Bonus" : "e.g., Groceries, Rent"}
+                  placeholder={type === 'income' ? "Зарплата, Бонус..." : "Продукты, Квартира..."}
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Description (Optional)</Label>
+                <Label className="text-sm font-medium">Описание (опционально)</Label>
                 <Input
-                  placeholder="Add details..."
+                  placeholder="Добавьте детали..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
 
-              <div className="flex items-center space-x-2 pt-2">
+              <div className="flex items-center space-x-3 pt-3 p-3 bg-[hsl(var(--optional))/8] border border-[hsl(var(--optional))/20] rounded-lg">
                 <Checkbox
                   id="optional"
                   checked={isOptional}
@@ -189,25 +193,27 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 />
                 <Label 
                   htmlFor="optional" 
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  className="text-sm font-medium leading-none cursor-pointer"
                 >
-                  This is optional spending
+                  Это необязательная трата
                 </Label>
               </div>
             </div>
 
-            <Button 
-              type="submit" 
-              disabled={isPending}
-              className={cn(
-                "w-full h-12 text-lg font-semibold rounded-xl shadow-lg transition-all hover:-translate-y-0.5 active:translate-y-0",
-                type === "income" 
-                  ? "bg-[hsl(var(--income))] hover:bg-[hsl(var(--income))/90] shadow-[hsl(var(--income))/20]" 
-                  : "bg-[hsl(var(--expense))] hover:bg-[hsl(var(--expense))/90] shadow-[hsl(var(--expense))/20]"
-              )}
-            >
-              {isPending ? "Saving..." : (transaction ? "Update Transaction" : "Add Transaction")}
-            </Button>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button 
+                type="submit" 
+                disabled={isPending}
+                className={cn(
+                  "w-full h-12 text-lg font-bold rounded-xl shadow-xl transition-all",
+                  type === "income" 
+                    ? "bg-gradient-to-r from-[hsl(var(--income))] to-[hsl(var(--income))/80] hover:shadow-[hsl(var(--income))/30] hover:shadow-2xl" 
+                    : "bg-gradient-to-r from-[hsl(var(--expense))] to-[hsl(var(--expense))/80] hover:shadow-[hsl(var(--expense))/30] hover:shadow-2xl"
+                )}
+              >
+                {isPending ? "Сохранение..." : (transaction ? "Обновить" : "Добавить операцию")}
+              </Button>
+            </motion.div>
           </form>
         </div>
       </DialogContent>

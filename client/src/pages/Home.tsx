@@ -4,7 +4,7 @@ import { useTransactions } from "@/hooks/use-transactions";
 import { BalanceWidget } from "@/components/BalanceWidget";
 import { Navigation } from "@/components/Navigation";
 import { MONTHS, formatCurrency } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -15,7 +15,7 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted/20">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted/30">
         <div className="animate-pulse flex flex-col items-center">
           <div className="h-12 w-12 rounded-full bg-muted mb-4"></div>
           <div className="h-4 w-32 bg-muted rounded"></div>
@@ -24,7 +24,6 @@ export default function Home() {
     );
   }
 
-  // Aggregate data by month for the selected year
   const monthlyData = MONTHS.map((name, index) => {
     const monthTransactions = transactions?.filter(t => {
       const d = new Date(t.date);
@@ -42,69 +41,91 @@ export default function Home() {
     return { name, income, expense, delta: income - expense, index };
   });
 
+  const totalIncome = monthlyData.reduce((acc, m) => acc + m.income, 0);
+  const totalExpense = monthlyData.reduce((acc, m) => acc + m.expense, 0);
+
   return (
-    <div className="min-h-screen bg-muted/20 p-4 sm:p-6 lg:p-8 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-4 sm:p-6 lg:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Header */}
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-display font-bold text-foreground">YearWallet</h1>
-            <p className="text-muted-foreground">Manage your finances with clarity.</p>
-          </div>
+          <motion.div 
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-2"
+          >
+            <div className="flex items-center gap-2">
+              <h1 className="text-4xl font-display font-bold text-foreground">Мой Год</h1>
+              <Sparkles className="w-6 h-6 text-[hsl(var(--primary))]" />
+            </div>
+            <p className="text-muted-foreground text-lg">Управляйте своими финансами с уверенностью</p>
+          </motion.div>
           
-          <div className="flex items-center gap-4 bg-white p-2 rounded-2xl shadow-sm border border-border/50">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex items-center gap-2 bg-white dark:bg-card p-1.5 rounded-2xl shadow-lg border border-border/50 backdrop-blur-sm"
+          >
              <button 
                onClick={() => setYear(y => y - 1)}
-               className="p-2 hover:bg-muted rounded-xl transition-colors"
+               className="p-2.5 hover:bg-muted rounded-xl transition-all duration-200 hover:scale-105"
              >
                <ChevronLeft className="w-5 h-5 text-muted-foreground" />
              </button>
-             <span className="text-xl font-bold font-mono px-4">{year}</span>
+             <span className="text-2xl font-display font-bold px-6 min-w-20 text-center">{year}</span>
              <button 
                onClick={() => setYear(y => y + 1)}
-               className="p-2 hover:bg-muted rounded-xl transition-colors"
+               className="p-2.5 hover:bg-muted rounded-xl transition-all duration-200 hover:scale-105"
              >
                <ChevronRight className="w-5 h-5 text-muted-foreground" />
              </button>
-          </div>
+          </motion.div>
 
           <Navigation />
         </header>
 
         {/* Top Widget Area */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1">
+          <motion.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+          >
             <BalanceWidget />
-          </div>
-          <div className="lg:col-span-2 bg-gradient-to-br from-primary to-primary/90 text-primary-foreground rounded-2xl p-8 shadow-lg flex flex-col justify-center relative overflow-hidden">
-            {/* Abstract Decorative Circles */}
-            <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/5 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full blur-2xl" />
+          </motion.div>
+          
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="lg:col-span-2 gradient-primary text-white rounded-2xl p-8 shadow-2xl flex flex-col justify-center relative overflow-hidden"
+          >
+            <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
             
             <div className="relative z-10">
-              <h2 className="text-2xl font-display font-bold mb-2">Financial Health</h2>
-              <p className="text-white/70 max-w-lg mb-6 leading-relaxed">
-                Your annual overview shows your cash flow trends. 
-                Keep your expenses lower than your income to grow your savings.
+              <h2 className="text-3xl font-display font-bold mb-3">Финансовое здоровье</h2>
+              <p className="text-white/80 max-w-lg mb-8 leading-relaxed text-lg">
+                Ваш годовой обзор показывает тренды денежного потока. Старайтесь держать расходы ниже доходов для роста накоплений.
               </p>
               
-              <div className="flex gap-8">
+              <div className="flex gap-8 flex-wrap">
                 <div>
-                  <div className="text-sm text-white/60 mb-1">YTD Income</div>
-                  <div className="text-3xl font-bold font-mono text-[hsl(var(--income))] drop-shadow-sm">
-                    {formatCurrency(monthlyData.reduce((acc, m) => acc + m.income, 0))}
+                  <div className="text-sm text-white/70 mb-2 font-medium">Доход за год</div>
+                  <div className="text-3xl font-bold font-mono text-[#90EE90] drop-shadow-sm">
+                    {formatCurrency(totalIncome)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-sm text-white/60 mb-1">YTD Expenses</div>
-                  <div className="text-3xl font-bold font-mono text-[hsl(var(--expense))] drop-shadow-sm">
-                    {formatCurrency(monthlyData.reduce((acc, m) => acc + m.expense, 0))}
+                  <div className="text-sm text-white/70 mb-2 font-medium">Расходы за год</div>
+                  <div className="text-3xl font-bold font-mono text-[#FF7B7B] drop-shadow-sm">
+                    {formatCurrency(totalExpense)}
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Monthly Grid */}
@@ -116,48 +137,50 @@ export default function Home() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               onClick={() => setLocation(`/month/${year}/${month.index}`)}
-              className="group cursor-pointer bg-card hover:bg-white hover:-translate-y-1 transition-all duration-300 rounded-2xl border border-border/50 hover:border-primary/20 shadow-sm hover:shadow-xl p-6 relative overflow-hidden"
+              className="group cursor-pointer bg-card hover:bg-white dark:hover:bg-card hover:shadow-2xl transition-all duration-300 rounded-2xl border border-border/50 hover:border-primary/30 shadow-lg p-6 relative overflow-hidden"
             >
-              <div className="flex justify-between items-start mb-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              
+              <div className="relative z-10 flex justify-between items-start mb-6">
                 <h3 className="text-xl font-bold font-display text-foreground group-hover:text-primary transition-colors">
                   {month.name}
                 </h3>
                 <div className={cn(
-                  "px-2.5 py-1 rounded-full text-xs font-bold",
+                  "px-3 py-1.5 rounded-full text-xs font-bold transition-all",
                   month.delta >= 0 
-                    ? "bg-[hsl(var(--income))/10] text-[hsl(var(--income))]" 
-                    : "bg-[hsl(var(--expense))/10] text-[hsl(var(--expense))]"
+                    ? "bg-[hsl(var(--income))/15] text-[hsl(var(--income))]" 
+                    : "bg-[hsl(var(--expense))/15] text-[hsl(var(--expense))]"
                 )}>
                   {month.delta >= 0 ? "+" : ""}{formatCurrency(month.delta)}
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
+              <div className="relative z-10 space-y-4">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <TrendingUp className="w-4 h-4 text-[hsl(var(--income))]" />
-                    <span>Income</span>
+                    <span className="font-medium">Доход</span>
                   </div>
-                  <span className="font-mono font-medium">{formatCurrency(month.income)}</span>
+                  <span className="font-mono font-bold text-[hsl(var(--income))]">{formatCurrency(month.income)}</span>
                 </div>
-                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-[hsl(var(--income))]" 
-                    style={{ width: `${Math.min((month.income / 1000000) * 100, 100)}%` }} 
+                    className="h-full bg-[hsl(var(--income))] rounded-full transition-all duration-500" 
+                    style={{ width: `${Math.min((month.income / Math.max(...monthlyData.map(m => m.income), 1)) * 100, 100)}%` }} 
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-sm mt-4">
+                <div className="flex items-center justify-between pt-2">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <TrendingDown className="w-4 h-4 text-[hsl(var(--expense))]" />
-                    <span>Expense</span>
+                    <span className="font-medium">Расход</span>
                   </div>
-                  <span className="font-mono font-medium">{formatCurrency(month.expense)}</span>
+                  <span className="font-mono font-bold text-[hsl(var(--expense))]">{formatCurrency(month.expense)}</span>
                 </div>
-                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-[hsl(var(--expense))]" 
-                    style={{ width: `${Math.min((month.expense / 1000000) * 100, 100)}%` }} 
+                    className="h-full bg-[hsl(var(--expense))] rounded-full transition-all duration-500" 
+                    style={{ width: `${Math.min((month.expense / Math.max(...monthlyData.map(m => m.expense), 1)) * 100, 100)}%` }} 
                   />
                 </div>
               </div>
