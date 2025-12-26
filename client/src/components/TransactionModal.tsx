@@ -109,13 +109,13 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Type Toggle */}
+            {/* Type Toggle - Fixed contrast */}
             <div className="flex gap-2 bg-muted rounded-xl p-1.5">
               <button
                 type="button"
                 onClick={() => setType("income")}
                 className={cn(
-                  "flex-1 py-3 rounded-lg text-sm font-bold transition-all duration-200 border",
+                  "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "income" 
                     ? "bg-gradient-to-r from-[hsl(var(--income))] to-[hsl(var(--income))/80] text-white shadow-lg border-transparent" 
                     : "text-muted-foreground hover:text-foreground border-transparent"
@@ -127,7 +127,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 type="button"
                 onClick={() => setType("expense")}
                 className={cn(
-                  "flex-1 py-3 rounded-lg text-sm font-bold transition-all duration-200 border",
+                  "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "expense" 
                     ? "bg-gradient-to-r from-[hsl(var(--expense))] to-[hsl(var(--expense))/80] text-white shadow-lg border-transparent" 
                     : "text-muted-foreground hover:text-foreground border-transparent"
@@ -142,7 +142,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Сумма</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">₽</span>
+                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">с</span>
                     <Input
                       type="number"
                       step="0.01"
@@ -195,7 +195,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                   htmlFor="optional" 
                   className="text-sm font-medium leading-none cursor-pointer"
                 >
-                  Это необязательная трата
+                  Необъязательная трата
                 </Label>
               </div>
             </div>
