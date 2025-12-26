@@ -114,6 +114,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
               <button
                 type="button"
                 onClick={() => setType("income")}
+                style={type === "income" ? { textShadow: "0 2px 4px rgba(0,0,0,0.3)" } : {}}
                 className={cn(
                   "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "income" 
@@ -126,6 +127,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
               <button
                 type="button"
                 onClick={() => setType("expense")}
+                style={type === "expense" ? { textShadow: "0 2px 4px rgba(0,0,0,0.3)" } : {}}
                 className={cn(
                   "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "expense" 
