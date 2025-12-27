@@ -188,18 +188,18 @@ export default function Home() {
                   <div className="pt-4 border-t border-border/50 mt-auto">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Необязательные</span>
-                      <span className="text-[10px] font-bold text-[hsl(var(--optional))]">{(month.expense > 0 ? (transactions?.filter(t => {
+                      <span className="text-[10px] font-bold text-[hsl(var(--optional))]">{(month.expense > 0 ? ((transactions?.filter(t => {
                         const d = new Date(t.date);
                         return d.getMonth() === month.index && d.getFullYear() === year && t.type === 'expense' && t.isOptional;
-                      }).reduce((sum, t) => sum + t.amount, 0) / month.expense) * 100 : 0).toFixed(0)}%</span>
+                      }).reduce((sum, t) => sum + t.amount, 0) || 0) / month.expense) * 100 : 0).toFixed(0)}%</span>
                     </div>
                     <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-[hsl(var(--optional))] rounded-full transition-all duration-500" 
-                        style={{ width: `${(month.expense > 0 ? (transactions?.filter(t => {
+                        style={{ width: `${(month.expense > 0 ? ((transactions?.filter(t => {
                           const d = new Date(t.date);
                           return d.getMonth() === month.index && d.getFullYear() === year && t.type === 'expense' && t.isOptional;
-                        }).reduce((sum, t) => sum + t.amount, 0) / month.expense) * 100 : 0)}%` }} 
+                        }).reduce((sum, t) => sum + t.amount, 0) || 0) / month.expense) * 100 : 0)}%` }} 
                       />
                     </div>
                   </div>
