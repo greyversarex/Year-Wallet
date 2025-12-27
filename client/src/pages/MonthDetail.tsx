@@ -111,12 +111,12 @@ export default function MonthDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col h-screen overflow-hidden">
+    <div className="min-h-screen bg-[#f8f9fa] flex flex-col h-screen overflow-hidden">
       {/* Header */}
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white border-b border-border p-4 sm:px-8 z-10"
+        className="bg-white/80 backdrop-blur-md border-b border-border/50 p-4 sm:px-8 z-10"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -180,7 +180,7 @@ export default function MonthDetail() {
       </motion.div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-white">
+      <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-gradient-to-br from-[#f8f9fa] via-[#f1f3f5] to-[#e9ecef] shadow-2xl">
         <AnimatePresence mode="wait">
           {viewMode === 'transactions' ? (
             <motion.div 
@@ -190,7 +190,7 @@ export default function MonthDetail() {
               exit={{ opacity: 0 }}
               className="flex-1 overflow-y-auto custom-scrollbar"
             >
-              <div className="flex w-full min-h-full bg-white">
+              <div className="flex w-full min-h-full">
                 {/* Unified Day Column and Transactions */}
                 <div className="w-full flex flex-col">
                   {days.map(day => {
@@ -203,14 +203,14 @@ export default function MonthDetail() {
                         key={day} 
                         id={`day-${day}`}
                         className={cn(
-                          "flex group border-b border-border transition-colors min-h-[100px]",
-                          isToday ? "bg-primary/5" : "bg-white"
+                          "flex group border-b border-black/[0.03] transition-colors min-h-[100px]",
+                          isToday ? "bg-primary/5" : "hover:bg-white/40"
                         )}
                       >
                         {/* Day Indicator - Left Fixed Side */}
                         <div className={cn(
-                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-border relative bg-white",
-                          isToday && "border-r-primary border-r-4 !bg-primary/5"
+                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-black/[0.03] relative",
+                          isToday ? "border-r-primary border-r-4 bg-white/60" : "bg-white/20"
                         )}>
                           <span className={cn(
                             "text-[10px] uppercase font-bold tracking-tighter mb-1",
@@ -236,10 +236,10 @@ export default function MonthDetail() {
                         </div>
 
                         {/* Transaction Content - Right Side */}
-                        <div className="flex-1 p-4 sm:p-6 bg-white">
+                        <div className="flex-1 p-4 sm:p-6">
                           {txs.length === 0 ? (
                             <div className="h-full flex items-center">
-                              <span className="text-xs text-muted-foreground/60 font-medium italic">Нет операций</span>
+                              <span className="text-xs text-muted-foreground/40 font-medium italic">Нет операций</span>
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
