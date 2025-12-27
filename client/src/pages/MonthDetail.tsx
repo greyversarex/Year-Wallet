@@ -385,54 +385,56 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
     <motion.div 
       initial={{ opacity: 0, scale: 0.98 }}
       whileInView={{ opacity: 1, scale: 1 }}
-      whileHover={{ y: -2 }}
+      whileHover={{ y: -4, scale: 1.01 }}
       onClick={onClick}
       className={cn(
-        "group relative p-4 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden",
+        "group relative p-5 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden",
         isIncome 
-          ? "bg-gradient-to-br from-[hsl(var(--income))/10] to-[hsl(var(--income))/5] border-[hsl(var(--income))/20] hover:border-[hsl(var(--income))/40] hover:shadow-[0_8px_30px_rgb(var(--income-rgb),0.12)]" 
-          : "bg-white dark:bg-card border-border/40 hover:border-primary/30 hover:shadow-xl dark:shadow-2xl/20"
+          ? "bg-gradient-to-br from-[#FFF9C4] via-[#FFF59D] to-[#FFF176] border-yellow-400/30 text-yellow-900 shadow-lg hover:shadow-yellow-200/50" 
+          : "bg-gradient-to-br from-[#FFFDE7] via-[#FFF9C4] to-[#FFF59D] border-yellow-200/50 text-yellow-950 shadow-md hover:shadow-yellow-100/40"
       )}
     >
-      <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-primary/5 to-transparent rounded-bl-[100px] -mr-12 -mt-12 transition-transform group-hover:scale-110" />
+      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-white/40 to-transparent rounded-bl-[100px] -mr-16 -mt-16 transition-transform group-hover:scale-125 group-hover:rotate-12" />
       
       <div className="relative z-10">
-        <div className="flex justify-between items-start mb-3">
+        <div className="flex justify-between items-start mb-4">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70">
+            <span className="text-[10px] uppercase font-black tracking-widest text-yellow-800/60 group-hover:text-yellow-800 transition-colors">
               {transaction.category}
             </span>
-            <h4 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+            <h4 className="font-display font-bold text-lg leading-tight transition-colors">
               {transaction.description || "Без описания"}
             </h4>
           </div>
           <div className="text-right">
             <div className={cn(
-              "text-lg font-mono font-bold tracking-tighter",
-              isIncome ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
+              "text-xl font-mono font-black tracking-tighter drop-shadow-sm",
+              isIncome ? "text-emerald-700" : "text-rose-700"
             )}>
               {isIncome ? "+" : "-"}{formatCurrency(transaction.amount)}
             </div>
           </div>
         </div>
         
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex gap-1.5">
+        <div className="flex items-center justify-between mt-6">
+          <div className="flex gap-2">
             {transaction.isOptional && (
-              <Badge variant="outline" className="text-[9px] h-5 bg-[hsl(var(--optional))/10] text-[hsl(var(--optional))] border-[hsl(var(--optional))/20] px-2">
+              <Badge variant="outline" className="text-[10px] font-bold h-6 bg-orange-400/20 text-orange-800 border-orange-400/30 px-2.5">
                 Необязательно
               </Badge>
             )}
-            <Badge variant="outline" className="text-[9px] h-5 bg-muted/30 text-muted-foreground border-border/50 px-2">
+            <Badge variant="outline" className="text-[10px] font-bold h-6 bg-white/40 text-yellow-900/60 border-yellow-900/10 px-2.5">
               {format(new Date(transaction.date), 'HH:mm')}
             </Badge>
           </div>
           
           <div className={cn(
-            "w-8 h-8 rounded-full flex items-center justify-center transition-colors",
-            isIncome ? "bg-[hsl(var(--income))/10] text-[hsl(var(--income))]" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+            "w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-inner",
+            isIncome 
+              ? "bg-white/50 text-emerald-700 group-hover:bg-emerald-500 group-hover:text-white" 
+              : "bg-white/30 text-yellow-800/50 group-hover:bg-yellow-500 group-hover:text-white"
           )}>
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5" />
           </div>
         </div>
       </div>
