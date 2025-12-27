@@ -3,13 +3,18 @@ import { useRoute, useLocation } from "wouter";
 import { useTransactions } from "@/hooks/use-transactions";
 import { TransactionModal } from "@/components/TransactionModal";
 import { formatCurrency, MONTHS } from "@/lib/utils";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, PieChart as PieChartIcon, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, getDaysInMonth } from "date-fns";
 import { cn } from "@/lib/utils";
 import { type Transaction } from "@shared/schema";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+
+const COLORS = [
+  "#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#6366f1", "#14b8a6"
+];
 
 const ru = {
   'Mon': 'Пн',
@@ -29,6 +34,7 @@ export default function MonthDetail() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [viewMode, setViewMode] = useState<'transactions' | 'analytics'>('transactions');
 
   if (!match || !params) return null;
 
@@ -58,6 +64,36 @@ export default function MonthDetail() {
     return map;
   }, [monthTransactions]);
 
+  // Analytics Calculations
+  const expenses = useMemo(() => monthTransactions.filter(t => t.type === 'expense'), [monthTransactions]);
+  const income = useMemo(() => monthTransactions.filter(t => t.type === 'income'), [monthTransactions]);
+  
+  const totalExpense = useMemo(() => expenses.reduce((sum, t) => sum + t.amount, 0), [expenses]);
+  const totalIncome = useMemo(() => income.reduce((sum, t) => sum + t.amount, 0), [income]);
+  
+  const categoryData = useMemo(() => {
+    return Object.entries(
+      expenses.reduce((acc, t) => {
+        acc[t.category] = (acc[t.category] || 0) + t.amount;
+        return acc;
+      }, {} as Record<string, number>)
+    ).map(([name, value]) => ({ name, value }))
+     .sort((a, b) => b.value - a.value);
+  }, [expenses]);
+
+  const optionalSpending = useMemo(() => expenses
+    .filter(t => t.isOptional)
+    .reduce((sum, t) => sum + t.amount, 0), [expenses]);
+    
+  const essentialSpending = totalExpense - optionalSpending;
+  
+  const needVsWantData = useMemo(() => [
+    { name: "Необходимое", value: essentialSpending, color: "#2563eb" },
+    { name: "Необязательное", value: optionalSpending, color: "#ff7b54" },
+  ], [essentialSpending, optionalSpending]);
+
+  const optionalPercent = totalExpense > 0 ? (optionalSpending / totalExpense) * 100 : 0;
+
   const handleAddTransaction = (day?: number) => {
     const date = day 
       ? new Date(year, monthIndex, day)
@@ -72,15 +108,6 @@ export default function MonthDetail() {
     setSelectedDate(new Date(t.date));
     setIsModalOpen(true);
   };
-
-  const totalIncome = monthTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
-  const totalExpense = monthTransactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
-
-  const optionalSpending = monthTransactions
-    .filter(t => t.type === 'expense' && t.isOptional)
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const optionalPercent = totalExpense > 0 ? (optionalSpending / totalExpense) * 100 : 0;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/20 flex flex-col h-screen overflow-hidden">
@@ -107,30 +134,39 @@ export default function MonthDetail() {
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
-             {totalExpense > 0 && (
-               <div className="hidden lg:flex items-center gap-4 bg-white dark:bg-card px-4 py-2 rounded-xl border border-border/50">
-                 <div className="text-right">
-                   <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Необязательные</div>
-                   <div className="text-sm font-mono font-bold text-[hsl(var(--optional))]">{optionalPercent.toFixed(1)}%</div>
-                 </div>
-                 <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
-                   <div 
-                     className="h-full bg-[hsl(var(--optional))] rounded-full transition-all duration-500" 
-                     style={{ width: `${optionalPercent}%` }} 
-                   />
-                 </div>
-               </div>
-             )}
-             <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-3 rounded-xl border border-border/50">
-               <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Баланс</div>
+          <div className="flex items-center gap-4">
+             {/* View Mode Toggle */}
+             <div className="bg-muted p-1 rounded-xl flex gap-1">
+               <Button
+                 variant={viewMode === 'transactions' ? 'default' : 'ghost'}
+                 size="sm"
+                 onClick={() => setViewMode('transactions')}
+                 className="rounded-lg h-8 px-3"
+               >
+                 <List className="w-4 h-4 mr-2" />
+                 Траты
+               </Button>
+               <Button
+                 variant={viewMode === 'analytics' ? 'default' : 'ghost'}
+                 size="sm"
+                 onClick={() => setViewMode('analytics')}
+                 className="rounded-lg h-8 px-3"
+               >
+                 <PieChartIcon className="w-4 h-4 mr-2" />
+                 Анализ
+               </Button>
+             </div>
+
+             <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-2 rounded-xl border border-border/50">
+               <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Баланс</div>
                <div className={cn(
-                 "text-lg font-mono font-bold",
+                 "text-lg font-mono font-bold leading-none mt-1",
                  (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
                )}>
                  {formatCurrency(totalIncome - totalExpense)}
                </div>
              </div>
+             
              <Button 
                onClick={() => handleAddTransaction()} 
                className="rounded-xl shadow-lg bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--primary))/80] hover:shadow-xl transition-all hover:scale-105"
@@ -144,122 +180,221 @@ export default function MonthDetail() {
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden max-w-7xl mx-auto w-full">
-        
-        {/* Timeline Sidebar */}
-        <motion.div 
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="w-20 sm:w-24 bg-white dark:bg-card border-r border-border overflow-y-auto custom-scrollbar flex-shrink-0"
-        >
-          {days.map(day => {
-            const hasData = transactionsByDay.has(day);
-            const date = new Date(year, monthIndex, day);
-            const isToday = new Date().toDateString() === date.toDateString();
-            
-            return (
-              <div 
-                key={day}
-                onClick={() => document.getElementById(`day-${day}`)?.scrollIntoView({ behavior: 'smooth' })}
-                className={cn(
-                  "h-20 flex flex-col items-center justify-center border-b border-border/40 cursor-pointer transition-all hover:bg-muted/50 relative",
-                  isToday && "bg-primary/5 border-primary/30"
-                )}
-              >
-                <span className="text-xs text-muted-foreground font-medium uppercase">
-                  {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
-                </span>
-                <span className={cn(
-                  "text-lg font-bold font-mono transition-colors",
-                  isToday ? "text-primary text-xl" : "text-foreground"
-                )}>
-                  {day}
-                </span>
-                {hasData && (
-                  <div className="absolute bottom-2 flex gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--income))]" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--expense))]" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </motion.div>
-
-        {/* Transaction Area */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
-          className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-gradient-to-b from-transparent to-primary/5"
-        >
-          <div className="space-y-12 pb-20">
-            {days.map(day => {
-              const txs = transactionsByDay.get(day) || [];
-              if (txs.length === 0) {
-                return (
-                  <div id={`day-${day}`} key={day} className="group flex gap-4 opacity-40 hover:opacity-100 transition-opacity">
-                    <div className="w-16 flex-shrink-0 pt-2 text-right">
-                       <span className="text-sm font-mono text-muted-foreground">{format(new Date(year, monthIndex, day), 'MMM dd')}</span>
-                    </div>
-                    <div className="flex-1 border-t border-dashed border-border/50 mt-4 flex items-center">
-                       <Button 
-                         variant="ghost" 
-                         size="sm" 
-                         className="opacity-0 group-hover:opacity-100 -ml-4 mt-2 text-xs text-muted-foreground hover:text-primary transition-all"
-                         onClick={() => handleAddTransaction(day)}
-                       >
-                         <Plus className="w-3 h-3 mr-1" /> Добавить
-                       </Button>
-                    </div>
-                  </div>
-                );
-              }
-
-              return (
-                <motion.div 
-                  id={`day-${day}`} 
-                  key={day} 
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  className="flex gap-4 sm:gap-8"
-                >
-                  {/* Date Column */}
-                  <div className="w-16 sm:w-20 flex-shrink-0 pt-2 text-right">
-                    <div className="text-3xl font-display font-bold text-foreground">{day}</div>
-                    <div className="text-xs text-muted-foreground font-medium uppercase">
-                      {ru[format(new Date(year, monthIndex, day), 'EEE') as keyof typeof ru] || format(new Date(year, monthIndex, day), 'EEE')}
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      className="mt-2 h-6 text-xs px-2 hover:bg-primary/10 hover:text-primary transition-all"
-                      onClick={() => handleAddTransaction(day)}
+        <AnimatePresence mode="wait">
+          {viewMode === 'transactions' ? (
+            <motion.div 
+              key="transactions"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex w-full overflow-hidden"
+            >
+              {/* Timeline Sidebar */}
+              <div className="w-20 sm:w-24 bg-white dark:bg-card border-r border-border overflow-y-auto custom-scrollbar flex-shrink-0">
+                {days.map(day => {
+                  const hasData = transactionsByDay.has(day);
+                  const date = new Date(year, monthIndex, day);
+                  const isToday = new Date().toDateString() === date.toDateString();
+                  
+                  return (
+                    <div 
+                      key={day}
+                      onClick={() => document.getElementById(`day-${day}`)?.scrollIntoView({ behavior: 'smooth' })}
+                      className={cn(
+                        "h-20 flex flex-col items-center justify-center border-b border-border/40 cursor-pointer transition-all hover:bg-muted/50 relative",
+                        isToday && "bg-primary/5 border-primary/30"
+                      )}
                     >
-                      <Plus className="w-3 h-3" />
-                    </Button>
+                      <span className="text-xs text-muted-foreground font-medium uppercase">
+                        {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
+                      </span>
+                      <span className={cn(
+                        "text-lg font-bold font-mono transition-colors",
+                        isToday ? "text-primary text-xl" : "text-foreground"
+                      )}>
+                        {day}
+                      </span>
+                      {hasData && (
+                        <div className="absolute bottom-2 flex gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--income))]" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--expense))]" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Transaction Area */}
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-gradient-to-b from-transparent to-primary/5">
+                <div className="space-y-12 pb-20">
+                  {days.map(day => {
+                    const txs = transactionsByDay.get(day) || [];
+                    if (txs.length === 0) {
+                      return (
+                        <div id={`day-${day}`} key={day} className="group flex gap-4 opacity-40 hover:opacity-100 transition-opacity">
+                          <div className="w-16 flex-shrink-0 pt-2 text-right">
+                             <span className="text-sm font-mono text-muted-foreground">{format(new Date(year, monthIndex, day), 'MMM dd')}</span>
+                          </div>
+                          <div className="flex-1 border-t border-dashed border-border/50 mt-4 flex items-center">
+                             <Button 
+                               variant="ghost" 
+                               size="sm" 
+                               className="opacity-0 group-hover:opacity-100 -ml-4 mt-2 text-xs text-muted-foreground hover:text-primary transition-all"
+                               onClick={() => handleAddTransaction(day)}
+                             >
+                               <Plus className="w-3 h-3 mr-1" /> Добавить
+                             </Button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <motion.div 
+                        id={`day-${day}`} 
+                        key={day} 
+                        initial={{ opacity: 0, y: 10 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        className="flex gap-4 sm:gap-8"
+                      >
+                        <div className="w-16 sm:w-20 flex-shrink-0 pt-2 text-right">
+                          <div className="text-3xl font-display font-bold text-foreground">{day}</div>
+                          <div className="text-xs text-muted-foreground font-medium uppercase">
+                            {ru[format(new Date(year, monthIndex, day), 'EEE') as keyof typeof ru] || format(new Date(year, monthIndex, day), 'EEE')}
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="mt-2 h-6 text-xs px-2 hover:bg-primary/10 hover:text-primary transition-all"
+                            onClick={() => handleAddTransaction(day)}
+                          >
+                            <Plus className="w-3 h-3" />
+                          </Button>
+                        </div>
+
+                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-3">
+                            {txs.filter(t => t.type === 'income').map(t => (
+                              <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
+                            ))}
+                          </div>
+                          <div className="space-y-3">
+                            {txs.filter(t => t.type === 'expense').map(t => (
+                              <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
+                            ))}
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div 
+              key="analytics"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-gradient-to-b from-transparent to-primary/5"
+            >
+              <div className="max-w-5xl mx-auto space-y-8 pb-20">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Needs vs Wants Card */}
+                  <div className="bg-white dark:bg-card rounded-2xl p-6 border border-border/50 shadow-lg">
+                    <h2 className="text-xl font-bold font-display mb-6">Необходимое vs Желаемое</h2>
+                    <div className="flex flex-col gap-6">
+                      <div className="h-[200px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={needVsWantData}
+                              innerRadius={60}
+                              outerRadius={80}
+                              paddingAngle={5}
+                              dataKey="value"
+                            >
+                              {needVsWantData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <RechartsTooltip 
+                              formatter={(value: number) => formatCurrency(value)}
+                              contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', backgroundColor: 'hsl(var(--card))' }}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-xl">
+                          <div className="text-[10px] text-blue-600 dark:text-blue-300 uppercase font-bold">Необходимое</div>
+                          <div className="text-lg font-bold text-blue-700 dark:text-blue-200">{formatCurrency(essentialSpending)}</div>
+                        </div>
+                        <div className="p-3 bg-orange-50 dark:bg-orange-950/30 rounded-xl">
+                          <div className="text-[10px] text-orange-600 dark:text-orange-300 uppercase font-bold">Желаемое</div>
+                          <div className="text-lg font-bold text-orange-600 dark:text-orange-200">{formatCurrency(optionalSpending)}</div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Transactions Grid */}
-                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Income Column */}
-                    <div className="space-y-3">
-                      {txs.filter(t => t.type === 'income').map(t => (
-                        <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
-                      ))}
-                    </div>
-
-                    {/* Expense Column */}
-                    <div className="space-y-3">
-                      {txs.filter(t => t.type === 'expense').map(t => (
-                        <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
-                      ))}
+                  {/* Categories Card */}
+                  <div className="bg-white dark:bg-card rounded-2xl p-6 border border-border/50 shadow-lg">
+                    <h2 className="text-xl font-bold font-display mb-6">Траты по категориям</h2>
+                    <div className="h-[280px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={categoryData.slice(0, 5)} layout="vertical" margin={{ left: 80, right: 10 }}>
+                          <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.1} />
+                          <XAxis type="number" hide />
+                          <YAxis 
+                            dataKey="name" 
+                            type="category" 
+                            axisLine={false} 
+                            tickLine={false} 
+                            width={70}
+                            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                          />
+                          <RechartsTooltip 
+                            cursor={{ fill: 'transparent' }}
+                            formatter={(value: number) => formatCurrency(value)}
+                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', backgroundColor: 'hsl(var(--card))' }}
+                          />
+                          <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={24}>
+                            {categoryData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
                     </div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </motion.div>
+                </div>
+
+                {/* Summary Box */}
+                <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-2xl p-8 border border-primary/20">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                    <div>
+                      <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-2">Общий доход</div>
+                      <div className="text-2xl font-bold text-[hsl(var(--income))]">{formatCurrency(totalIncome)}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-2">Общие расходы</div>
+                      <div className="text-2xl font-bold text-[hsl(var(--expense))]">{formatCurrency(totalExpense)}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-2">Чистая прибыль</div>
+                      <div className={cn(
+                        "text-2xl font-bold",
+                        (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
+                      )}>{formatCurrency(totalIncome - totalExpense)}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <TransactionModal 
