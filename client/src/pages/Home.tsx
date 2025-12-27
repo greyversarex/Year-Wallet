@@ -118,7 +118,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-sm text-white/70 mb-2 font-medium">Расходы за год</div>
+                  <div className="text-sm text-white/70 mb-2 font-medium">Расход за год</div>
                   <div className="text-3xl font-bold font-mono text-[#FF7B7B] drop-shadow-sm">
                     {formatCurrency(totalExpense)}
                   </div>

@@ -144,7 +144,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Сумма</Label>
                   <div className="relative">
-                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">с</span>
+                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">₽</span>
                     <Input
                       type="number"
                       step="0.01"

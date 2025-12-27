@@ -77,25 +77,25 @@ export async function registerRoutes(
           date: today,
           amount: 5000,
           type: "income",
-          category: "Salary",
+          category: "Зарплата",
           isOptional: false,
-          description: "Monthly salary"
+          description: "Ежемесячная зарплата"
       });
       await storage.createTransaction({
           date: today,
           amount: 2000,
           type: "expense",
-          category: "Rent",
+          category: "Аренда",
           isOptional: false,
-          description: "Apartment rent"
+          description: "Аренда квартиры"
       });
       await storage.createTransaction({
           date: today,
           amount: 150,
           type: "expense",
-          category: "Coffee",
+          category: "Кофе",
           isOptional: true,
-          description: "Starbucks"
+          description: "Старбакс"
       });
       
       // Seed settings if not exists
