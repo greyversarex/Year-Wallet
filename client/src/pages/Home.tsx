@@ -155,7 +155,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="relative z-10 space-y-4">
+              <div className="relative z-10 space-y-4 flex-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <TrendingUp className="w-4 h-4 text-[hsl(var(--income))]" />
@@ -183,6 +183,27 @@ export default function Home() {
                     style={{ width: `${Math.min((month.expense / Math.max(...monthlyData.map(m => m.expense), 1)) * 100, 100)}%` }} 
                   />
                 </div>
+
+                {month.expense > 0 && (
+                  <div className="pt-4 border-t border-border/50 mt-auto">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Необязательные</span>
+                      <span className="text-[10px] font-bold text-[hsl(var(--optional))]">{(month.expense > 0 ? (transactions?.filter(t => {
+                        const d = new Date(t.date);
+                        return d.getMonth() === month.index && d.getFullYear() === year && t.type === 'expense' && t.isOptional;
+                      }).reduce((sum, t) => sum + t.amount, 0) / month.expense) * 100 : 0).toFixed(0)}%</span>
+                    </div>
+                    <div className="w-full h-1 bg-muted rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-[hsl(var(--optional))] rounded-full transition-all duration-500" 
+                        style={{ width: `${(month.expense > 0 ? (transactions?.filter(t => {
+                          const d = new Date(t.date);
+                          return d.getMonth() === month.index && d.getFullYear() === year && t.type === 'expense' && t.isOptional;
+                        }).reduce((sum, t) => sum + t.amount, 0) / month.expense) * 100 : 0)}%` }} 
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           ))}

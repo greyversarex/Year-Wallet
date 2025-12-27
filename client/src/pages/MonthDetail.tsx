@@ -76,6 +76,12 @@ export default function MonthDetail() {
   const totalIncome = monthTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
   const totalExpense = monthTransactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
 
+  const optionalSpending = monthTransactions
+    .filter(t => t.type === 'expense' && t.isOptional)
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const optionalPercent = totalExpense > 0 ? (optionalSpending / totalExpense) * 100 : 0;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/20 flex flex-col h-screen overflow-hidden">
       {/* Header */}
@@ -102,6 +108,20 @@ export default function MonthDetail() {
           </div>
 
           <div className="flex items-center gap-6">
+             {totalExpense > 0 && (
+               <div className="hidden lg:flex items-center gap-4 bg-white dark:bg-card px-4 py-2 rounded-xl border border-border/50">
+                 <div className="text-right">
+                   <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Необязательные</div>
+                   <div className="text-sm font-mono font-bold text-[hsl(var(--optional))]">{optionalPercent.toFixed(1)}%</div>
+                 </div>
+                 <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
+                   <div 
+                     className="h-full bg-[hsl(var(--optional))] rounded-full transition-all duration-500" 
+                     style={{ width: `${optionalPercent}%` }} 
+                   />
+                 </div>
+               </div>
+             )}
              <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-3 rounded-xl border border-border/50">
                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Баланс</div>
                <div className={cn(
