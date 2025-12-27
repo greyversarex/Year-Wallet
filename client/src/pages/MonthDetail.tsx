@@ -180,116 +180,83 @@ export default function MonthDetail() {
       </motion.div>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden max-w-7xl mx-auto w-full">
+      <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
         <AnimatePresence mode="wait">
           {viewMode === 'transactions' ? (
             <motion.div 
               key="transactions"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              className="flex w-full overflow-hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex-1 overflow-y-auto custom-scrollbar"
             >
-              {/* Timeline Sidebar */}
-              <div className="w-20 sm:w-24 bg-gradient-to-b from-white to-muted/30 dark:from-card dark:to-card/50 border-r border-border shadow-inner overflow-y-auto custom-scrollbar flex-shrink-0">
-                {days.map(day => {
-                  const hasData = transactionsByDay.has(day);
-                  const date = new Date(year, monthIndex, day);
-                  const isToday = new Date().toDateString() === date.toDateString();
-                  
-                  return (
-                    <div 
-                      key={day}
-                      onClick={() => document.getElementById(`day-${day}`)?.scrollIntoView({ behavior: 'smooth' })}
-                      className={cn(
-                        "h-24 flex flex-col items-center justify-center border-b border-border/60 cursor-pointer transition-all hover:bg-primary/5 group relative",
-                        isToday ? "bg-primary/10 border-r-4 border-r-primary" : "bg-transparent"
-                      )}
-                    >
-                      <span className={cn(
-                        "text-[10px] uppercase font-bold tracking-tighter mb-1 transition-colors",
-                        isToday ? "text-primary" : "text-muted-foreground/60 group-hover:text-muted-foreground"
-                      )}>
-                        {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
-                      </span>
-                      <span className={cn(
-                        "text-2xl font-display font-black transition-all",
-                        isToday ? "text-primary scale-110" : "text-foreground/40 group-hover:text-foreground"
-                      )}>
-                        {day}
-                      </span>
-                      {hasData && (
-                        <div className="mt-2 flex gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--income))] shadow-[0_0_8px_rgba(var(--income-rgb),0.5)]" />
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--expense))] shadow-[0_0_8px_rgba(var(--expense-rgb),0.5)]" />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Transaction Area */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
-                <div className="space-y-12 pb-20">
+              <div className="flex w-full min-h-full">
+                {/* Unified Day Column and Transactions */}
+                <div className="w-full flex flex-col">
                   {days.map(day => {
                     const txs = transactionsByDay.get(day) || [];
-                    if (txs.length === 0) {
-                      return (
-                        <div id={`day-${day}`} key={day} className="group flex gap-4 opacity-40 hover:opacity-100 transition-opacity">
-                          <div className="w-16 flex-shrink-0 pt-2 text-right">
-                             <span className="text-sm font-mono text-muted-foreground">{format(new Date(year, monthIndex, day), 'MMM dd')}</span>
-                          </div>
-                          <div className="flex-1 border-t border-dashed border-border/50 mt-4 flex items-center">
-                             <Button 
-                               variant="ghost" 
-                               size="sm" 
-                               className="opacity-0 group-hover:opacity-100 -ml-4 mt-2 text-xs text-muted-foreground hover:text-primary transition-all"
-                               onClick={() => handleAddTransaction(day)}
-                             >
-                               <Plus className="w-3 h-3 mr-1" /> Добавить
-                             </Button>
-                          </div>
-                        </div>
-                      );
-                    }
-
+                    const date = new Date(year, monthIndex, day);
+                    const isToday = new Date().toDateString() === date.toDateString();
+                    
                     return (
-                      <motion.div 
-                        id={`day-${day}`} 
+                      <div 
                         key={day} 
-                        initial={{ opacity: 0, y: 10 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        className="flex gap-4 sm:gap-8"
+                        id={`day-${day}`}
+                        className={cn(
+                          "flex group border-b border-border/40 hover:bg-muted/30 transition-colors min-h-[100px]",
+                          isToday && "bg-primary/5"
+                        )}
                       >
-                        <div className="w-16 sm:w-20 flex-shrink-0 pt-2 text-right">
-                          <div className="text-3xl font-display font-bold text-foreground">{day}</div>
-                          <div className="text-xs text-muted-foreground font-medium uppercase">
-                            {ru[format(new Date(year, monthIndex, day), 'EEE') as keyof typeof ru] || format(new Date(year, monthIndex, day), 'EEE')}
-                          </div>
+                        {/* Day Indicator - Left Fixed Side */}
+                        <div className={cn(
+                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-border/60 relative",
+                          isToday && "border-r-primary border-r-4"
+                        )}>
+                          <span className={cn(
+                            "text-[10px] uppercase font-bold tracking-tighter mb-1",
+                            isToday ? "text-primary" : "text-muted-foreground/60"
+                          )}>
+                            {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
+                          </span>
+                          <span className={cn(
+                            "text-3xl font-display font-black",
+                            isToday ? "text-primary" : "text-foreground/40"
+                          )}>
+                            {day}
+                          </span>
+                          
                           <Button 
                             variant="ghost" 
-                            size="sm"
-                            className="mt-2 h-6 text-xs px-2 hover:bg-primary/10 hover:text-primary transition-all"
+                            size="icon"
+                            className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 h-6 w-6 text-muted-foreground hover:text-primary transition-all"
                             onClick={() => handleAddTransaction(day)}
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-4 h-4" />
                           </Button>
                         </div>
 
-                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-3">
-                            {txs.filter(t => t.type === 'income').map(t => (
-                              <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
-                            ))}
-                          </div>
-                          <div className="space-y-3">
-                            {txs.filter(t => t.type === 'expense').map(t => (
-                              <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
-                            ))}
-                          </div>
+                        {/* Transaction Content - Right Side */}
+                        <div className="flex-1 p-4 sm:p-6">
+                          {txs.length === 0 ? (
+                            <div className="h-full flex items-center">
+                              <span className="text-xs text-muted-foreground/40 font-medium italic">Нет операций</span>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                              <div className="space-y-3">
+                                {txs.filter(t => t.type === 'income').map(t => (
+                                  <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
+                                ))}
+                              </div>
+                              <div className="space-y-3">
+                                {txs.filter(t => t.type === 'expense').map(t => (
+                                  <TransactionCard key={t.id} transaction={t} onClick={() => handleEditTransaction(t)} />
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
