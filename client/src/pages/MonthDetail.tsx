@@ -111,12 +111,12 @@ export default function MonthDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted/20 flex flex-col h-screen overflow-hidden">
+    <div className="min-h-screen bg-white flex flex-col h-screen overflow-hidden">
       {/* Header */}
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-white to-muted/50 dark:from-card dark:to-card/80 border-b border-border/50 p-4 sm:px-8 shadow-lg z-10"
+        className="bg-white border-b border-border p-4 sm:px-8 z-10"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -158,15 +158,15 @@ export default function MonthDetail() {
                </Button>
              </div>
 
-             <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-2 rounded-xl border border-border/50">
-               <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Баланс</div>
-               <div className={cn(
-                 "text-lg font-mono font-bold leading-none mt-1",
-                 (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
-               )}>
-                 {formatCurrency(totalIncome - totalExpense)}
-               </div>
-             </div>
+          <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-2 rounded-xl border border-border">
+            <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Баланс</div>
+            <div className={cn(
+              "text-lg font-mono font-bold leading-none mt-1",
+              (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
+            )}>
+              {formatCurrency(totalIncome - totalExpense)}
+            </div>
+          </div>
              
              <Button 
                onClick={() => handleAddTransaction()} 
@@ -180,7 +180,7 @@ export default function MonthDetail() {
       </motion.div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
+      <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-white">
         <AnimatePresence mode="wait">
           {viewMode === 'transactions' ? (
             <motion.div 
@@ -190,7 +190,7 @@ export default function MonthDetail() {
               exit={{ opacity: 0 }}
               className="flex-1 overflow-y-auto custom-scrollbar"
             >
-              <div className="flex w-full min-h-full">
+              <div className="flex w-full min-h-full bg-white">
                 {/* Unified Day Column and Transactions */}
                 <div className="w-full flex flex-col">
                   {days.map(day => {
@@ -203,14 +203,14 @@ export default function MonthDetail() {
                         key={day} 
                         id={`day-${day}`}
                         className={cn(
-                          "flex group border-b border-border/40 hover:bg-muted/30 transition-colors min-h-[100px]",
-                          isToday && "bg-primary/5"
+                          "flex group border-b border-border transition-colors min-h-[100px]",
+                          isToday ? "bg-primary/5" : "bg-white"
                         )}
                       >
                         {/* Day Indicator - Left Fixed Side */}
                         <div className={cn(
-                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-border/60 relative",
-                          isToday && "border-r-primary border-r-4"
+                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-border relative bg-white",
+                          isToday && "border-r-primary border-r-4 !bg-primary/5"
                         )}>
                           <span className={cn(
                             "text-[10px] uppercase font-bold tracking-tighter mb-1",
@@ -220,7 +220,7 @@ export default function MonthDetail() {
                           </span>
                           <span className={cn(
                             "text-3xl font-display font-black",
-                            isToday ? "text-primary" : "text-foreground/40"
+                            isToday ? "text-primary" : "text-foreground"
                           )}>
                             {day}
                           </span>
@@ -236,10 +236,10 @@ export default function MonthDetail() {
                         </div>
 
                         {/* Transaction Content - Right Side */}
-                        <div className="flex-1 p-4 sm:p-6">
+                        <div className="flex-1 p-4 sm:p-6 bg-white">
                           {txs.length === 0 ? (
                             <div className="h-full flex items-center">
-                              <span className="text-xs text-muted-foreground/40 font-medium italic">Нет операций</span>
+                              <span className="text-xs text-muted-foreground/60 font-medium italic">Нет операций</span>
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -298,13 +298,13 @@ export default function MonthDetail() {
                         </ResponsiveContainer>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="p-3 bg-blue-50 dark:bg-blue-950/30 rounded-xl">
-                          <div className="text-[10px] text-blue-600 dark:text-blue-300 uppercase font-bold">Необходимое</div>
-                          <div className="text-lg font-bold text-blue-700 dark:text-blue-200">{formatCurrency(essentialSpending)}</div>
+                        <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-xl">
+                          <div className="text-[10px] text-blue-700 dark:text-blue-300 uppercase font-bold">Необходимое</div>
+                          <div className="text-lg font-bold text-blue-800 dark:text-blue-200">{formatCurrency(essentialSpending)}</div>
                         </div>
-                        <div className="p-3 bg-orange-50 dark:bg-orange-950/30 rounded-xl">
-                          <div className="text-[10px] text-orange-600 dark:text-orange-300 uppercase font-bold">Желаемое</div>
-                          <div className="text-lg font-bold text-orange-600 dark:text-orange-200">{formatCurrency(optionalSpending)}</div>
+                        <div className="p-3 bg-orange-100 dark:bg-orange-900 rounded-xl">
+                          <div className="text-[10px] text-orange-700 dark:text-orange-300 uppercase font-bold">Желаемое</div>
+                          <div className="text-lg font-bold text-orange-700 dark:text-orange-200">{formatCurrency(optionalSpending)}</div>
                         </div>
                       </div>
                     </div>
