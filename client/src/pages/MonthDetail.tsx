@@ -191,7 +191,7 @@ export default function MonthDetail() {
               className="flex w-full overflow-hidden"
             >
               {/* Timeline Sidebar */}
-              <div className="w-20 sm:w-24 bg-white dark:bg-card border-r border-border overflow-y-auto custom-scrollbar flex-shrink-0">
+              <div className="w-20 sm:w-24 bg-gradient-to-b from-white to-muted/30 dark:from-card dark:to-card/50 border-r border-border shadow-inner overflow-y-auto custom-scrollbar flex-shrink-0">
                 {days.map(day => {
                   const hasData = transactionsByDay.has(day);
                   const date = new Date(year, monthIndex, day);
@@ -202,23 +202,26 @@ export default function MonthDetail() {
                       key={day}
                       onClick={() => document.getElementById(`day-${day}`)?.scrollIntoView({ behavior: 'smooth' })}
                       className={cn(
-                        "h-20 flex flex-col items-center justify-center border-b border-border/40 cursor-pointer transition-all hover:bg-muted/50 relative",
-                        isToday && "bg-primary/5 border-primary/30"
+                        "h-24 flex flex-col items-center justify-center border-b border-border/60 cursor-pointer transition-all hover:bg-primary/5 group relative",
+                        isToday ? "bg-primary/10 border-r-4 border-r-primary" : "bg-transparent"
                       )}
                     >
-                      <span className="text-xs text-muted-foreground font-medium uppercase">
+                      <span className={cn(
+                        "text-[10px] uppercase font-bold tracking-tighter mb-1 transition-colors",
+                        isToday ? "text-primary" : "text-muted-foreground/60 group-hover:text-muted-foreground"
+                      )}>
                         {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
                       </span>
                       <span className={cn(
-                        "text-lg font-bold font-mono transition-colors",
-                        isToday ? "text-primary text-xl" : "text-foreground"
+                        "text-2xl font-display font-black transition-all",
+                        isToday ? "text-primary scale-110" : "text-foreground/40 group-hover:text-foreground"
                       )}>
                         {day}
                       </span>
                       {hasData && (
-                        <div className="absolute bottom-2 flex gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--income))]" />
-                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--expense))]" />
+                        <div className="mt-2 flex gap-1">
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--income))] shadow-[0_0_8px_rgba(var(--income-rgb),0.5)]" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-[hsl(var(--expense))] shadow-[0_0_8px_rgba(var(--expense-rgb),0.5)]" />
                         </div>
                       )}
                     </div>
@@ -227,7 +230,7 @@ export default function MonthDetail() {
               </div>
 
               {/* Transaction Area */}
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-gradient-to-b from-transparent to-primary/5">
+              <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent">
                 <div className="space-y-12 pb-20">
                   {days.map(day => {
                     const txs = transactionsByDay.get(day) || [];
