@@ -3,8 +3,9 @@ import { useRoute, useLocation } from "wouter";
 import { useTransactions } from "@/hooks/use-transactions";
 import { TransactionModal } from "@/components/TransactionModal";
 import { formatCurrency, MONTHS } from "@/lib/utils";
-import { ArrowLeft, Plus, PieChart as PieChartIcon, List } from "lucide-react";
+import { ArrowLeft, Plus, PieChart as PieChartIcon, List, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { format, getDaysInMonth } from "date-fns";
 import { cn } from "@/lib/utils";
 import { type Transaction } from "@shared/schema";
@@ -412,41 +413,58 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
   
   return (
     <motion.div 
-      initial={{ opacity: 0, x: -10 }}
-      whileInView={{ opacity: 1, x: 0 }}
+      initial={{ opacity: 0, scale: 0.98 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      whileHover={{ y: -2 }}
       onClick={onClick}
       className={cn(
-        "group relative p-4 rounded-xl border transition-all duration-200 cursor-pointer hover:shadow-lg active:scale-95",
+        "group relative p-4 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden",
         isIncome 
-          ? "bg-[hsl(var(--income))/8] hover:bg-[hsl(var(--income))/12] border-[hsl(var(--income))/20]" 
-          : "bg-white dark:bg-card border-border/50 hover:border-[hsl(var(--expense))/50] hover:shadow-xl"
+          ? "bg-gradient-to-br from-[hsl(var(--income))/10] to-[hsl(var(--income))/5] border-[hsl(var(--income))/20] hover:border-[hsl(var(--income))/40] hover:shadow-[0_8px_30px_rgb(var(--income-rgb),0.12)]" 
+          : "bg-white dark:bg-card border-border/40 hover:border-primary/30 hover:shadow-xl dark:shadow-2xl/20"
       )}
     >
-      <div className="flex justify-between items-start mb-2">
-        <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
-          {transaction.category}
-        </span>
-        <span className={cn(
-          "font-mono font-bold text-sm",
-          isIncome ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
-        )}>
-          {isIncome ? "+" : ""}{formatCurrency(transaction.amount)}
-        </span>
-      </div>
+      <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-primary/5 to-transparent rounded-bl-[100px] -mr-12 -mt-12 transition-transform group-hover:scale-110" />
       
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground truncate max-w-[80%]">
-          {transaction.description || "Без описания"}
-        </p>
+      <div className="relative z-10">
+        <div className="flex justify-between items-start mb-3">
+          <div className="space-y-1">
+            <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground/70">
+              {transaction.category}
+            </span>
+            <h4 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">
+              {transaction.description || "Без описания"}
+            </h4>
+          </div>
+          <div className="text-right">
+            <div className={cn(
+              "text-lg font-mono font-bold tracking-tighter",
+              isIncome ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
+            )}>
+              {isIncome ? "+" : "-"}{formatCurrency(transaction.amount)}
+            </div>
+          </div>
+        </div>
         
-        {transaction.isOptional && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="w-2 h-2 rounded-full bg-[hsl(var(--optional))] flex-shrink-0" />
-            </TooltipTrigger>
-            <TooltipContent>Необязательная трата</TooltipContent>
-          </Tooltip>
-        )}
+        <div className="flex items-center justify-between mt-4">
+          <div className="flex gap-1.5">
+            {transaction.isOptional && (
+              <Badge variant="outline" className="text-[9px] h-5 bg-[hsl(var(--optional))/10] text-[hsl(var(--optional))] border-[hsl(var(--optional))/20] px-2">
+                Необязательно
+              </Badge>
+            )}
+            <Badge variant="outline" className="text-[9px] h-5 bg-muted/30 text-muted-foreground border-border/50 px-2">
+              {format(new Date(transaction.date), 'HH:mm')}
+            </Badge>
+          </div>
+          
+          <div className={cn(
+            "w-8 h-8 rounded-full flex items-center justify-center transition-colors",
+            isIncome ? "bg-[hsl(var(--income))/10] text-[hsl(var(--income))]" : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+          )}>
+            <ChevronRight className="w-4 h-4" />
+          </div>
+        </div>
       </div>
     </motion.div>
   );
