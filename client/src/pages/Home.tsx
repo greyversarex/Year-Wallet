@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useTransactions } from "@/hooks/use-transactions";
 import { BalanceWidget } from "@/components/BalanceWidget";
 import { Navigation } from "@/components/Navigation";
+import { SyncStatus } from "@/components/SyncStatus";
 import { MONTHS, formatCurrency } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -55,9 +56,10 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-2"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-4xl font-display font-bold text-foreground">Мой Год</h1>
               <Sparkles className="w-6 h-6 text-[hsl(var(--primary))]" />
+              <SyncStatus />
             </div>
             <p className="text-muted-foreground text-lg">Управляйте своими финансами с уверенностью</p>
           </motion.div>

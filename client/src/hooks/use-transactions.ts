@@ -2,98 +2,198 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { type InsertTransaction, type Transaction } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { offlineStorage } from "@/lib/offlineStorage";
+import { useState, useEffect } from "react";
 
-// Fetch ALL transactions
+function useOnlineStatus(): boolean {
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  return isOnline;
+}
+
 export function useTransactions() {
+  const isOnline = useOnlineStatus();
+
   return useQuery({
     queryKey: [api.transactions.list.path],
     queryFn: async () => {
-      const res = await fetch(api.transactions.list.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch transactions");
-      return api.transactions.list.responses[200].parse(await res.json());
+      try {
+        if (isOnline) {
+          const res = await fetch(api.transactions.list.path, { credentials: "include" });
+          if (res.ok) {
+            const data = api.transactions.list.responses[200].parse(await res.json());
+            await offlineStorage.mergeServerTransactions(data);
+            await offlineStorage.setLastSync(Date.now());
+            return data;
+          }
+        }
+      } catch (error) {
+        console.log('Falling back to offline storage:', error);
+      }
+      
+      return await offlineStorage.getAllTransactions();
     },
   });
 }
 
-// Create transaction
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const isOnline = useOnlineStatus();
 
   return useMutation({
     mutationFn: async (data: InsertTransaction) => {
-      const res = await fetch(api.transactions.create.path, {
-        method: api.transactions.create.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-        credentials: "include",
-      });
+      const localTransaction = await offlineStorage.addTransaction(data);
       
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to create transaction");
+      if (isOnline) {
+        try {
+          const res = await fetch(api.transactions.create.path, {
+            method: api.transactions.create.method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+            credentials: "include",
+          });
+          
+          if (res.ok) {
+            const serverTransaction = api.transactions.create.responses[201].parse(await res.json());
+            await offlineStorage.markTransactionSynced(localTransaction.id, serverTransaction.id);
+            return serverTransaction;
+          }
+        } catch (error) {
+          console.log('Transaction saved locally, will sync later');
+        }
       }
-      return api.transactions.create.responses[201].parse(await res.json());
+      
+      return localTransaction;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.transactions.list.path] });
-      toast({ title: "Success", description: "Transaction added successfully" });
+      toast({ 
+        title: "Добавлено", 
+        description: isOnline ? "Транзакция сохранена" : "Сохранено локально, синхронизируется при подключении" 
+      });
     },
     onError: (error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
 
-// Update transaction
 export function useUpdateTransaction() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const isOnline = useOnlineStatus();
 
   return useMutation({
     mutationFn: async ({ id, ...updates }: { id: number } & Partial<InsertTransaction>) => {
-      const url = buildUrl(api.transactions.update.path, { id });
-      const res = await fetch(url, {
-        method: api.transactions.update.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-        credentials: "include",
-      });
+      const localUpdated = await offlineStorage.updateTransaction(id, updates);
+      
+      if (isOnline) {
+        try {
+          const url = buildUrl(api.transactions.update.path, { id });
+          const res = await fetch(url, {
+            method: api.transactions.update.method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updates),
+            credentials: "include",
+          });
 
-      if (!res.ok) throw new Error("Failed to update transaction");
-      return api.transactions.update.responses[200].parse(await res.json());
+          if (res.ok) {
+            return api.transactions.update.responses[200].parse(await res.json());
+          }
+        } catch (error) {
+          await offlineStorage.addPendingChange({
+            type: 'update',
+            table: 'transactions',
+            data: { id, ...updates },
+          });
+        }
+      } else {
+        await offlineStorage.addPendingChange({
+          type: 'update',
+          table: 'transactions',
+          data: { id, ...updates },
+        });
+      }
+      
+      return localUpdated;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.transactions.list.path] });
-      toast({ title: "Updated", description: "Transaction updated" });
+      toast({ 
+        title: "Обновлено", 
+        description: isOnline ? "Транзакция обновлена" : "Обновлено локально" 
+      });
     },
     onError: (error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
 
-// Delete transaction
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const isOnline = useOnlineStatus();
 
   return useMutation({
     mutationFn: async (id: number) => {
-      const url = buildUrl(api.transactions.delete.path, { id });
-      const res = await fetch(url, { 
-        method: api.transactions.delete.method, 
-        credentials: "include" 
-      });
+      await offlineStorage.deleteTransaction(id);
       
-      if (!res.ok) throw new Error("Failed to delete transaction");
+      if (isOnline) {
+        try {
+          const url = buildUrl(api.transactions.delete.path, { id });
+          const res = await fetch(url, { 
+            method: api.transactions.delete.method, 
+            credentials: "include" 
+          });
+          
+          if (!res.ok && res.status !== 404) {
+            await offlineStorage.addPendingChange({
+              type: 'delete',
+              table: 'transactions',
+              data: { id },
+            });
+          }
+        } catch (error) {
+          await offlineStorage.addPendingChange({
+            type: 'delete',
+            table: 'transactions',
+            data: { id },
+          });
+        }
+      } else {
+        await offlineStorage.addPendingChange({
+          type: 'delete',
+          table: 'transactions',
+          data: { id },
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.transactions.list.path] });
-      toast({ title: "Deleted", description: "Transaction removed" });
+      toast({ 
+        title: "Удалено", 
+        description: isOnline ? "Транзакция удалена" : "Удалено локально" 
+      });
     },
     onError: (error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Ошибка", description: error.message, variant: "destructive" });
     },
   });
 }
+
+export { useOnlineStatus };
