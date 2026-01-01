@@ -12,6 +12,7 @@ YearWallet is a personal finance tracking application that provides yearly and m
 - Analytics page with pie charts for spending categories and needs vs wants analysis
 - **PWA Support**: Installable as desktop/mobile app
 - **Fully Offline**: All data stored locally in IndexedDB (no server required)
+- **Data Backup**: Export/Import functionality to save and restore data as JSON files
 
 ## User Preferences
 
