@@ -10,8 +10,8 @@ YearWallet is a personal finance tracking application that provides yearly and m
 - Transaction management (income/expense, categories, optional spending flag)
 - Balance tracking with configurable initial balance
 - Analytics page with pie charts for spending categories and needs vs wants analysis
-- **PWA Support**: Installable as desktop/mobile app with offline functionality
-- **Offline Mode**: Data cached locally in IndexedDB, syncs with server when online
+- **PWA Support**: Installable as desktop/mobile app
+- **Fully Offline**: All data stored locally in IndexedDB (no server required)
 
 ## User Preferences
 
@@ -64,8 +64,7 @@ shared/           # Shared code between client/server
 - **Storage Abstraction**: `IStorage` interface in `server/storage.ts` for database operations
 - **Component Library**: shadcn/ui components in `client/src/components/ui/`
 - **Currency Handling**: Amounts stored in cents (smallest unit) to avoid floating point issues
-- **Offline Storage**: IndexedDB for local data persistence via `client/src/lib/offlineStorage.ts`
-- **Sync Service**: Background sync via `client/src/lib/syncService.ts` when connection restored
+- **Local Storage**: IndexedDB for data persistence via `client/src/lib/offlineStorage.ts` (fully offline, no server needed)
 
 ## External Dependencies
 

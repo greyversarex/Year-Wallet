@@ -1,23 +1,7 @@
 import { type Transaction, type Settings, type InsertTransaction } from "@shared/schema";
 
 const DB_NAME = 'MoyGodDB';
-const DB_VERSION = 3;
-
-export interface LocalTransaction extends Omit<Transaction, 'id'> {
-  id: number;
-  localId?: string;
-  synced: number;
-  serverId?: number;
-}
-
-interface PendingChange {
-  id: string;
-  type: 'create' | 'update' | 'delete';
-  table: 'transactions' | 'settings';
-  data: unknown;
-  localId?: string;
-  timestamp: number;
-}
+const DB_VERSION = 4;
 
 class OfflineStorage {
   private db: IDBDatabase | null = null;
@@ -40,26 +24,13 @@ class OfflineStorage {
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
         
-        if (db.objectStoreNames.contains('transactions')) {
-          db.deleteObjectStore('transactions');
+        if (!db.objectStoreNames.contains('transactions')) {
+          const txStore = db.createObjectStore('transactions', { keyPath: 'id', autoIncrement: true });
+          txStore.createIndex('date', 'date', { unique: false });
         }
-        const txStore = db.createObjectStore('transactions', { keyPath: 'id', autoIncrement: true });
-        txStore.createIndex('date', 'date', { unique: false });
-        txStore.createIndex('synced', 'synced', { unique: false });
-        txStore.createIndex('localId', 'localId', { unique: false });
-        
+
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'id' });
-        }
-        
-        if (db.objectStoreNames.contains('pendingChanges')) {
-          db.deleteObjectStore('pendingChanges');
-        }
-        const pendingStore = db.createObjectStore('pendingChanges', { keyPath: 'id' });
-        pendingStore.createIndex('timestamp', 'timestamp', { unique: false });
-
-        if (!db.objectStoreNames.contains('syncMeta')) {
-          db.createObjectStore('syncMeta', { keyPath: 'key' });
         }
       };
     });
@@ -78,112 +49,50 @@ class OfflineStorage {
     return new Promise((resolve, reject) => {
       const request = store.getAll();
       request.onsuccess = () => {
-        const transactions = request.result.map((t: LocalTransaction) => ({
-          id: t.serverId || t.id,
+        const transactions = request.result.map((t: { id: number; date: string; amount: number; type: string; category: string; isOptional: boolean; description: string | null }) => ({
+          id: t.id,
           date: new Date(t.date),
           amount: t.amount,
-          type: t.type,
+          type: t.type as "income" | "expense",
           category: t.category,
           isOptional: t.isOptional,
           description: t.description,
         }));
-        resolve(transactions as Transaction[]);
+        resolve(transactions);
       };
       request.onerror = () => reject(request.error);
-    });
-  }
-
-  async mergeServerTransactions(serverTransactions: Transaction[]): Promise<void> {
-    await this.init();
-    const tx = this.db!.transaction('transactions', 'readwrite');
-    const store = tx.objectStore('transactions');
-    
-    const allTransactions: LocalTransaction[] = await new Promise((resolve, reject) => {
-      const request = store.getAll();
-      request.onsuccess = () => resolve(request.result || []);
-      request.onerror = () => reject(request.error);
-    });
-
-    const unsyncedTransactions = allTransactions.filter(t => t.synced === 0);
-    const syncedKeys = allTransactions.filter(t => t.synced === 1).map(t => t.id);
-    
-    for (const key of syncedKeys) {
-      store.delete(key);
-    }
-    
-    for (const t of serverTransactions) {
-      store.put({
-        id: t.id,
-        serverId: t.id,
-        date: t.date instanceof Date ? t.date.toISOString() : t.date,
-        amount: t.amount,
-        type: t.type,
-        category: t.category,
-        isOptional: t.isOptional,
-        description: t.description,
-        synced: 1,
-      });
-    }
-    
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
     });
   }
 
   async addTransaction(data: InsertTransaction): Promise<Transaction> {
     const store = await this.getStore('transactions', 'readwrite');
-    const localId = `local_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
-    const localTransaction = {
-      date: data.date instanceof Date ? data.date.toISOString() : data.date,
+    const dateStr = data.date instanceof Date ? data.date.toISOString() : data.date;
+    
+    const transaction = {
+      date: dateStr,
       amount: data.amount,
       type: data.type,
       category: data.category,
       isOptional: data.isOptional ?? false,
       description: data.description ?? null,
-      localId,
-      synced: 0,
     };
     
     return new Promise((resolve, reject) => {
-      const request = store.add(localTransaction);
+      const request = store.add(transaction);
       request.onsuccess = () => {
         const id = request.result as number;
         resolve({
           id,
-          date: new Date(localTransaction.date),
-          amount: localTransaction.amount,
-          type: localTransaction.type,
-          category: localTransaction.category,
-          isOptional: localTransaction.isOptional,
-          description: localTransaction.description,
-        } as Transaction);
+          date: new Date(dateStr),
+          amount: transaction.amount,
+          type: transaction.type as "income" | "expense",
+          category: transaction.category,
+          isOptional: transaction.isOptional,
+          description: transaction.description,
+        });
       };
       request.onerror = () => reject(request.error);
-    });
-  }
-
-  async markTransactionSynced(localId: number, serverId: number): Promise<void> {
-    const store = await this.getStore('transactions', 'readwrite');
-    
-    return new Promise((resolve, reject) => {
-      const getRequest = store.get(localId);
-      getRequest.onsuccess = () => {
-        const existing = getRequest.result;
-        if (existing) {
-          store.delete(localId);
-          store.put({
-            ...existing,
-            id: serverId,
-            serverId,
-            synced: 1,
-            localId: undefined,
-          });
-        }
-        resolve();
-      };
-      getRequest.onerror = () => reject(getRequest.error);
     });
   }
 
@@ -195,29 +104,31 @@ class OfflineStorage {
       getRequest.onsuccess = () => {
         const existing = getRequest.result;
         if (!existing) {
-          reject(new Error('Transaction not found'));
+          reject(new Error('Транзакция не найдена'));
           return;
         }
+        
+        const dateStr = updates.date 
+          ? (updates.date instanceof Date ? updates.date.toISOString() : updates.date)
+          : existing.date;
         
         const updated = {
           ...existing,
           ...updates,
-          date: updates.date 
-            ? (updates.date instanceof Date ? updates.date.toISOString() : updates.date)
-            : existing.date,
+          date: dateStr,
         };
         
         const putRequest = store.put(updated);
         putRequest.onsuccess = () => {
           resolve({
-            id: updated.serverId || updated.id,
+            id: updated.id,
             date: new Date(updated.date),
             amount: updated.amount,
-            type: updated.type,
+            type: updated.type as "income" | "expense",
             category: updated.category,
             isOptional: updated.isOptional,
             description: updated.description,
-          } as Transaction);
+          });
         };
         putRequest.onerror = () => reject(putRequest.error);
       };
@@ -228,9 +139,17 @@ class OfflineStorage {
   async deleteTransaction(id: number): Promise<void> {
     const store = await this.getStore('transactions', 'readwrite');
     return new Promise((resolve, reject) => {
-      const request = store.delete(id);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        if (!getRequest.result) {
+          reject(new Error('Транзакция не найдена'));
+          return;
+        }
+        const deleteRequest = store.delete(id);
+        deleteRequest.onsuccess = () => resolve();
+        deleteRequest.onerror = () => reject(deleteRequest.error);
+      };
+      getRequest.onerror = () => reject(getRequest.error);
     });
   }
 
@@ -248,70 +167,6 @@ class OfflineStorage {
     return new Promise((resolve, reject) => {
       const request = store.put({ ...settings, id: 1 });
       request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async addPendingChange(change: Omit<PendingChange, 'id' | 'timestamp'>): Promise<void> {
-    const store = await this.getStore('pendingChanges', 'readwrite');
-    const pendingChange: PendingChange = {
-      ...change,
-      id: `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: Date.now(),
-    };
-    
-    return new Promise((resolve, reject) => {
-      const request = store.add(pendingChange);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async getPendingChanges(): Promise<PendingChange[]> {
-    const store = await this.getStore('pendingChanges');
-    return new Promise((resolve, reject) => {
-      const index = store.index('timestamp');
-      const request = index.getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async removePendingChange(id: string): Promise<void> {
-    const store = await this.getStore('pendingChanges', 'readwrite');
-    return new Promise((resolve, reject) => {
-      const request = store.delete(id);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async getUnsyncedTransactions(): Promise<LocalTransaction[]> {
-    const store = await this.getStore('transactions');
-    return new Promise((resolve, reject) => {
-      const request = store.getAll();
-      request.onsuccess = () => {
-        const all = request.result || [];
-        resolve(all.filter((t: LocalTransaction) => t.synced === 0));
-      };
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async setLastSync(timestamp: number): Promise<void> {
-    const store = await this.getStore('syncMeta', 'readwrite');
-    return new Promise((resolve, reject) => {
-      const request = store.put({ key: 'lastSync', value: timestamp });
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  async getLastSync(): Promise<number | null> {
-    const store = await this.getStore('syncMeta');
-    return new Promise((resolve, reject) => {
-      const request = store.get('lastSync');
-      request.onsuccess = () => resolve(request.result?.value || null);
       request.onerror = () => reject(request.error);
     });
   }
