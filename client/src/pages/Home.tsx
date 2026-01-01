@@ -5,7 +5,7 @@ import { BalanceWidget } from "@/components/BalanceWidget";
 import { Navigation } from "@/components/Navigation";
 import { SyncStatus } from "@/components/SyncStatus";
 import { MONTHS, formatCurrency } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles, Download, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles, Download, Upload, PieChart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { offlineStorage } from "@/lib/offlineStorage";
@@ -186,32 +186,75 @@ export default function Home() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
-            className="lg:col-span-2 gradient-primary text-white rounded-2xl p-8 shadow-2xl flex flex-col justify-center relative overflow-hidden"
+            className="lg:col-span-2 bg-card rounded-2xl p-6 shadow-lg border border-border/50"
           >
-            <div className="absolute -top-20 -right-20 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
-            
-            <div className="relative z-10">
-              <h2 className="text-3xl font-display font-bold mb-3">Финансовое здоровье</h2>
-              <p className="text-white/80 max-w-lg mb-8 leading-relaxed text-lg">
-                Ваш годовой обзор показывает тренды денежного потока. Старайтесь держать расходы ниже доходов для роста накоплений.
-              </p>
-              
-              <div className="flex gap-8 flex-wrap">
-                <div>
-                  <div className="text-sm text-white/70 mb-2 font-medium">Доход за год</div>
-                  <div className="text-3xl font-bold font-mono text-[#90EE90] drop-shadow-sm">
-                    {formatCurrency(totalIncome)}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-sm text-white/70 mb-2 font-medium">Расход за год</div>
-                  <div className="text-3xl font-bold font-mono text-[#FF7B7B] drop-shadow-sm">
-                    {formatCurrency(totalExpense)}
-                  </div>
-                </div>
-              </div>
+            <div className="flex items-center gap-2 mb-4">
+              <PieChart className="w-5 h-5 text-[hsl(var(--primary))]" />
+              <h2 className="text-xl font-display font-bold">Топ расходов за {year}</h2>
             </div>
+            
+            {(() => {
+              const yearExpenses = transactions?.filter(t => {
+                const d = new Date(t.date);
+                return t.type === 'expense' && d.getFullYear() === year;
+              }) || [];
+              
+              const categoryTotals = yearExpenses.reduce((acc, t) => {
+                acc[t.category] = (acc[t.category] || 0) + t.amount;
+                return acc;
+              }, {} as Record<string, number>);
+              
+              const sortedCategories = Object.entries(categoryTotals)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+              
+              const maxAmount = sortedCategories[0]?.[1] || 1;
+              const optionalTotal = yearExpenses.filter(t => t.isOptional).reduce((sum, t) => sum + t.amount, 0);
+              const regularTotal = totalExpense - optionalTotal;
+              
+              if (sortedCategories.length === 0) {
+                return (
+                  <div className="text-muted-foreground text-center py-8">
+                    Нет расходов за {year} год
+                  </div>
+                );
+              }
+              
+              return (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="bg-blue-50 dark:bg-blue-950/50 rounded-xl p-3">
+                      <div className="text-xs text-blue-600 dark:text-blue-400 mb-1">Обычные</div>
+                      <div className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency(regularTotal)}</div>
+                    </div>
+                    <div className="bg-orange-50 dark:bg-orange-950/50 rounded-xl p-3">
+                      <div className="text-xs text-orange-600 dark:text-orange-400 mb-1">Необязательные</div>
+                      <div className="text-lg font-bold text-orange-600 dark:text-orange-300">{formatCurrency(optionalTotal)}</div>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {sortedCategories.map(([category, amount], idx) => (
+                      <div key={category} className="flex items-center gap-3">
+                        <span className="text-xs font-bold text-muted-foreground w-4">{idx + 1}</span>
+                        <div className="flex-1">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-sm font-medium truncate">{category}</span>
+                            <span className="text-sm font-mono font-bold text-[hsl(var(--expense))]">{formatCurrency(amount)}</span>
+                          </div>
+                          <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-[hsl(var(--expense))] rounded-full transition-all duration-500" 
+                              style={{ width: `${(amount / maxAmount) * 100}%` }} 
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </motion.div>
         </div>
 

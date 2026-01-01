@@ -32,8 +32,8 @@ export default function Analytics() {
   const essentialSpending = totalExpense - optionalSpending;
   
   const needVsWantData = [
-    { name: "Необходимое", value: essentialSpending, color: "#2563eb" },
-    { name: "Необязательное", value: optionalSpending, color: "#ff7b54" },
+    { name: "Обычные", value: essentialSpending, color: "#2563eb" },
+    { name: "Необязательные", value: optionalSpending, color: "#ff7b54" },
   ];
 
   const COLORS = [
@@ -74,7 +74,7 @@ export default function Analytics() {
             transition={{ delay: 0.1 }}
             className="bg-white dark:bg-card rounded-2xl p-8 border border-border/50 shadow-lg hover:shadow-xl transition-all"
           >
-            <h2 className="text-2xl font-bold font-display mb-6">Необходимое vs Желаемое</h2>
+            <h2 className="text-2xl font-bold font-display mb-6">Обычные vs Необязательные</h2>
             <div className="flex flex-col sm:flex-row gap-8 items-center">
               <div className="w-full h-[280px] flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
@@ -100,7 +100,7 @@ export default function Analytics() {
               
               <div className="space-y-6 w-full sm:w-auto">
                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-xl">
-                   <div className="text-sm text-blue-600 dark:text-blue-300 mb-1 font-medium">Необходимые траты</div>
+                   <div className="text-sm text-blue-600 dark:text-blue-300 mb-1 font-medium">Обычные расходы</div>
                    <div className="text-2xl font-bold text-blue-700 dark:text-blue-200">
                      {formatCurrency(essentialSpending)}
                    </div>
@@ -110,7 +110,7 @@ export default function Analytics() {
                  </div>
                  
                  <div className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 p-4 rounded-xl">
-                   <div className="text-sm text-orange-600 dark:text-orange-300 mb-1 font-medium">Необязательные траты</div>
+                   <div className="text-sm text-orange-600 dark:text-orange-300 mb-1 font-medium">Необязательные расходы</div>
                    <div className="text-2xl font-bold text-orange-600 dark:text-orange-200">
                      {formatCurrency(optionalSpending)}
                    </div>
@@ -122,7 +122,7 @@ export default function Analytics() {
                  <div className="p-4 bg-[hsl(var(--optional))/8] border border-[hsl(var(--optional))/30] rounded-xl flex gap-3 items-start">
                    <AlertCircle className="w-5 h-5 text-[hsl(var(--optional))] flex-shrink-0 mt-0.5" />
                    <p className="text-sm text-foreground/80 leading-relaxed">
-                     Вы потратили <strong>{optionalPercent}%</strong> на желаемые вещи. Сокращение на 20% сэкономит вам <strong>{formatCurrency(optionalSpending * 0.2)}</strong> в месяц.
+                     <strong>{optionalPercent}%</strong> ваших расходов - необязательные. Сокращение на 20% сэкономит <strong>{formatCurrency(optionalSpending * 0.2)}</strong> в месяц.
                    </p>
                  </div>
               </div>
