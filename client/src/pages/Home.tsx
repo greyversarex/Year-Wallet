@@ -1,18 +1,75 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useTransactions } from "@/hooks/use-transactions";
 import { BalanceWidget } from "@/components/BalanceWidget";
 import { Navigation } from "@/components/Navigation";
 import { SyncStatus } from "@/components/SyncStatus";
 import { MONTHS, formatCurrency } from "@/lib/utils";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Sparkles, Download, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import { offlineStorage } from "@/lib/offlineStorage";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { queryClient } from "@/lib/queryClient";
 
 export default function Home() {
   const [_, setLocation] = useLocation();
   const [year, setYear] = useState(new Date().getFullYear());
   const { data: transactions, isLoading } = useTransactions();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = async () => {
+    try {
+      const jsonData = await offlineStorage.exportData();
+      const blob = new Blob([jsonData], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `moy-god-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({
+        title: "Экспорт завершён",
+        description: "Данные сохранены в файл",
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка экспорта",
+        description: error instanceof Error ? error.message : "Не удалось экспортировать данные",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const result = await offlineStorage.importData(text);
+      await queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      await queryClient.invalidateQueries({ queryKey: ['settings'] });
+      toast({
+        title: "Импорт завершён",
+        description: `Загружено транзакций: ${result.transactionsCount}`,
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка импорта",
+        description: error instanceof Error ? error.message : "Не удалось импортировать данные",
+        variant: "destructive",
+      });
+    }
+    
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   if (isLoading) {
     return (
@@ -60,6 +117,34 @@ export default function Home() {
               <h1 className="text-4xl font-display font-bold text-foreground">Мой Год</h1>
               <Sparkles className="w-6 h-6 text-[hsl(var(--primary))]" />
               <SyncStatus />
+              <div className="flex items-center gap-1">
+                <Button 
+                  size="icon" 
+                  variant="ghost" 
+                  onClick={handleExport}
+                  title="Экспорт данных"
+                  data-testid="button-export"
+                >
+                  <Download className="w-4 h-4" />
+                </Button>
+                <Button 
+                  size="icon" 
+                  variant="ghost" 
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Импорт данных"
+                  data-testid="button-import"
+                >
+                  <Upload className="w-4 h-4" />
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={handleImport}
+                  className="hidden"
+                  data-testid="input-import-file"
+                />
+              </div>
             </div>
             <p className="text-muted-foreground text-lg">Управляйте своими финансами с уверенностью</p>
           </motion.div>

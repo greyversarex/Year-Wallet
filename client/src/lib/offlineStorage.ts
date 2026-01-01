@@ -170,6 +170,116 @@ class OfflineStorage {
       request.onerror = () => reject(request.error);
     });
   }
+
+  async exportData(): Promise<string> {
+    const transactions = await this.getAllTransactions();
+    const settings = await this.getSettings();
+    
+    const exportPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      transactions: transactions.map(t => ({
+        ...t,
+        date: t.date instanceof Date ? t.date.toISOString() : t.date,
+      })),
+      settings,
+    };
+    
+    return JSON.stringify(exportPayload, null, 2);
+  }
+
+  async importData(jsonString: string): Promise<{ transactionsCount: number }> {
+    let data: {
+      version?: number;
+      transactions?: Array<{
+        id?: number;
+        date: string;
+        amount: number;
+        type: string;
+        category: string;
+        isOptional?: boolean;
+        description?: string | null;
+      }>;
+      settings?: Settings | null;
+    };
+    
+    try {
+      data = JSON.parse(jsonString);
+    } catch {
+      throw new Error('Неверный формат файла');
+    }
+    
+    if (!data.transactions || !Array.isArray(data.transactions)) {
+      throw new Error('Файл не содержит транзакций');
+    }
+    
+    const validatedTransactions: Array<{
+      date: string;
+      amount: number;
+      type: string;
+      category: string;
+      isOptional: boolean;
+      description: string | null;
+    }> = [];
+    
+    for (let i = 0; i < data.transactions.length; i++) {
+      const t = data.transactions[i];
+      
+      if (!t.date || typeof t.date !== 'string') {
+        throw new Error(`Транзакция ${i + 1}: отсутствует или неверная дата`);
+      }
+      
+      const parsedDate = new Date(t.date);
+      if (isNaN(parsedDate.getTime())) {
+        throw new Error(`Транзакция ${i + 1}: неверный формат даты`);
+      }
+      
+      if (typeof t.amount !== 'number' || isNaN(t.amount) || t.amount < 0) {
+        throw new Error(`Транзакция ${i + 1}: неверная сумма`);
+      }
+      
+      if (t.type !== 'income' && t.type !== 'expense') {
+        throw new Error(`Транзакция ${i + 1}: тип должен быть 'income' или 'expense'`);
+      }
+      
+      if (!t.category || typeof t.category !== 'string') {
+        throw new Error(`Транзакция ${i + 1}: отсутствует категория`);
+      }
+      
+      validatedTransactions.push({
+        date: parsedDate.toISOString(),
+        amount: Number(t.amount),
+        type: t.type,
+        category: t.category,
+        isOptional: Boolean(t.isOptional),
+        description: t.description ?? null,
+      });
+    }
+    
+    await this.init();
+    
+    const txStore = await this.getStore('transactions', 'readwrite');
+    await new Promise<void>((resolve, reject) => {
+      const clearRequest = txStore.clear();
+      clearRequest.onsuccess = () => resolve();
+      clearRequest.onerror = () => reject(clearRequest.error);
+    });
+    
+    for (const t of validatedTransactions) {
+      const store = await this.getStore('transactions', 'readwrite');
+      await new Promise<void>((resolve, reject) => {
+        const request = store.add(t);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+    }
+    
+    if (data.settings) {
+      await this.saveSettings(data.settings);
+    }
+    
+    return { transactionsCount: validatedTransactions.length };
+  }
 }
 
 export const offlineStorage = new OfflineStorage();
