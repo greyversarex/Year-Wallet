@@ -81,10 +81,33 @@ export default function Analytics() {
                   <PieChart>
                     <Pie
                       data={needVsWantData}
-                      innerRadius={60}
-                      outerRadius={85}
+                      innerRadius={50}
+                      outerRadius={75}
                       paddingAngle={3}
                       dataKey="value"
+                      label={({ name, value, cx, cy, midAngle, outerRadius }) => {
+                        const RADIAN = Math.PI / 180;
+                        const radius = outerRadius + 30;
+                        const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                        const y = cy + radius * Math.sin(-midAngle * RADIAN);
+                        return (
+                          <text
+                            x={x}
+                            y={y}
+                            fill="hsl(var(--foreground))"
+                            textAnchor={x > cx ? 'start' : 'end'}
+                            dominantBaseline="central"
+                            fontSize={14}
+                            fontWeight={600}
+                          >
+                            {name}: {formatCurrency(value)}
+                          </text>
+                        );
+                      }}
+                      labelLine={{
+                        stroke: 'hsl(var(--muted-foreground))',
+                        strokeWidth: 1,
+                      }}
                     >
                       {needVsWantData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
@@ -147,8 +170,8 @@ export default function Analytics() {
                     type="category" 
                     axisLine={false} 
                     tickLine={false} 
-                    width={120}
-                    tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                    width={140}
+                    tick={{ fontSize: 16, fill: 'hsl(var(--foreground))', fontWeight: 500 }}
                   />
                   <Tooltip 
                     cursor={{ fill: 'transparent' }}
