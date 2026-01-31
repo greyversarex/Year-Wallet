@@ -390,8 +390,8 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
       className={cn(
         "group relative p-5 rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden",
         isIncome 
-          ? "bg-gradient-to-br from-[#FFF9C4] via-[#FFF59D] to-[#FFF176] border-yellow-400/30 text-yellow-900 shadow-lg hover:shadow-yellow-200/50" 
-          : "bg-gradient-to-br from-[#FFFDE7] via-[#FFF9C4] to-[#FFF59D] border-yellow-200/50 text-yellow-950 shadow-md hover:shadow-yellow-100/40"
+          ? "bg-gradient-to-br from-[#FFFDE7] via-[#FFF9C4] to-[#FFF59D] border-yellow-200/50 text-yellow-950 shadow-md hover:shadow-yellow-100/40" 
+          : "bg-gradient-to-br from-rose-100 via-rose-200 to-rose-300 border-rose-300/50 text-rose-950 shadow-md hover:shadow-rose-200/40"
       )}
     >
       <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-white/40 to-transparent rounded-bl-[100px] -mr-16 -mt-16 transition-transform group-hover:scale-125 group-hover:rotate-12" />
@@ -399,7 +399,10 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
       <div className="relative z-10">
         <div className="flex justify-between items-start mb-4">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-black tracking-widest text-yellow-800/60 group-hover:text-yellow-800 transition-colors">
+            <span className={cn(
+              "text-sm uppercase font-black tracking-widest transition-colors",
+              isIncome ? "text-yellow-800/70 group-hover:text-yellow-800" : "text-rose-800/70 group-hover:text-rose-800"
+            )}>
               {transaction.category}
             </span>
             {transaction.description && (
@@ -425,7 +428,10 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
                 Необязательно
               </Badge>
             )}
-            <Badge variant="outline" className="text-[10px] font-bold h-6 bg-white/40 text-yellow-900/60 border-yellow-900/10 px-2.5">
+            <Badge variant="outline" className={cn(
+              "text-[10px] font-bold h-6 px-2.5",
+              isIncome ? "bg-white/40 text-yellow-900/60 border-yellow-900/10" : "bg-white/40 text-rose-900/60 border-rose-900/10"
+            )}>
               {format(new Date(transaction.date), 'HH:mm')}
             </Badge>
           </div>
@@ -434,7 +440,7 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
             "w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-inner",
             isIncome 
               ? "bg-white/50 text-emerald-700 group-hover:bg-emerald-500 group-hover:text-white" 
-              : "bg-white/30 text-yellow-800/50 group-hover:bg-yellow-500 group-hover:text-white"
+              : "bg-white/50 text-rose-700 group-hover:bg-rose-500 group-hover:text-white"
           )}>
             <ChevronRight className="w-5 h-5" />
           </div>
