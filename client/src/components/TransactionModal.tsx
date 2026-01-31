@@ -118,7 +118,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 className={cn(
                   "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "income" 
-                    ? "bg-gradient-to-r from-[hsl(var(--income))] to-[hsl(var(--income))/80] text-white shadow-lg border-transparent" 
+                    ? "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg border-transparent" 
                     : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
               >
@@ -131,7 +131,7 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
                 className={cn(
                   "flex-1 py-3 rounded-lg text-sm font-black transition-all duration-200 border uppercase tracking-wide",
                   type === "expense" 
-                    ? "bg-gradient-to-r from-[hsl(var(--expense))] to-[hsl(var(--expense))/80] text-white shadow-lg border-transparent" 
+                    ? "bg-gradient-to-r from-rose-500 to-rose-600 text-white shadow-lg border-transparent" 
                     : "text-muted-foreground hover:text-foreground border-transparent"
                 )}
               >
@@ -143,18 +143,15 @@ export function TransactionModal({ isOpen, onClose, defaultDate, transaction }: 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Сумма</Label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-3 text-muted-foreground font-mono">₽</span>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      required
-                      placeholder="0.00"
-                      className="pl-8 font-mono text-lg"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                    />
-                  </div>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                    className="font-mono text-lg"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Дата</Label>

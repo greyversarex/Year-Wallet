@@ -402,9 +402,11 @@ function TransactionCard({ transaction, onClick }: { transaction: Transaction, o
             <span className="text-[10px] uppercase font-black tracking-widest text-yellow-800/60 group-hover:text-yellow-800 transition-colors">
               {transaction.category}
             </span>
-            <h4 className="font-display font-bold text-lg leading-tight transition-colors">
-              {transaction.description || "Без описания"}
-            </h4>
+            {transaction.description && (
+              <h4 className="font-display font-bold text-lg leading-tight transition-colors">
+                {transaction.description}
+              </h4>
+            )}
           </div>
           <div className="text-right">
             <div className={cn(
