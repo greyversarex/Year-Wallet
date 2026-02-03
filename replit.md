@@ -6,7 +6,8 @@ YearWallet is a personal finance tracking application that provides yearly and m
 
 **Core Features:**
 - Yearly dashboard with 12 month cards showing income/expense/delta
-- Monthly detail view with day-by-day transaction tracking
+- Monthly detail view with two main tabs: Tasks (default) and Finance
+- **Task Management**: Create, edit, delete, and toggle completion of daily tasks
 - Transaction management (income/expense, categories, optional spending flag)
 - Balance tracking with configurable initial balance
 - Analytics page with pie charts for spending categories and needs vs wants analysis
