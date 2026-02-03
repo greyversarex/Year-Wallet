@@ -1,7 +1,7 @@
-import { type Transaction, type Settings, type InsertTransaction } from "@shared/schema";
+import { type Transaction, type Settings, type InsertTransaction, type Task, type InsertTask } from "@shared/schema";
 
 const DB_NAME = 'MoyGodDB';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 class OfflineStorage {
   private db: IDBDatabase | null = null;
@@ -31,6 +31,11 @@ class OfflineStorage {
 
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'id' });
+        }
+
+        if (!db.objectStoreNames.contains('tasks')) {
+          const taskStore = db.createObjectStore('tasks', { keyPath: 'id', autoIncrement: true });
+          taskStore.createIndex('date', 'date', { unique: false });
         }
       };
     });
@@ -168,6 +173,103 @@ class OfflineStorage {
       const request = store.put({ ...settings, id: 1 });
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
+    });
+  }
+
+  async getAllTasks(): Promise<Task[]> {
+    const store = await this.getStore('tasks');
+    return new Promise((resolve, reject) => {
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const tasks = request.result.map((t: { id: number; date: string; name: string; completed: boolean }) => ({
+          id: t.id,
+          date: new Date(t.date),
+          name: t.name,
+          completed: t.completed ?? false,
+        }));
+        resolve(tasks);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async addTask(data: InsertTask): Promise<Task> {
+    const store = await this.getStore('tasks', 'readwrite');
+    
+    const dateStr = data.date instanceof Date ? data.date.toISOString() : data.date;
+    
+    const task = {
+      date: dateStr,
+      name: data.name,
+      completed: data.completed ?? false,
+    };
+    
+    return new Promise((resolve, reject) => {
+      const request = store.add(task);
+      request.onsuccess = () => {
+        const id = request.result as number;
+        resolve({
+          id,
+          date: new Date(dateStr),
+          name: task.name,
+          completed: task.completed,
+        });
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async updateTask(id: number, updates: Partial<InsertTask>): Promise<Task> {
+    const store = await this.getStore('tasks', 'readwrite');
+    
+    return new Promise((resolve, reject) => {
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        const existing = getRequest.result;
+        if (!existing) {
+          reject(new Error('Задача не найдена'));
+          return;
+        }
+        
+        const dateStr = updates.date 
+          ? (updates.date instanceof Date ? updates.date.toISOString() : updates.date)
+          : existing.date;
+        
+        const updated = {
+          ...existing,
+          ...updates,
+          date: dateStr,
+        };
+        
+        const putRequest = store.put(updated);
+        putRequest.onsuccess = () => {
+          resolve({
+            id: updated.id,
+            date: new Date(updated.date),
+            name: updated.name,
+            completed: updated.completed ?? false,
+          });
+        };
+        putRequest.onerror = () => reject(putRequest.error);
+      };
+      getRequest.onerror = () => reject(getRequest.error);
+    });
+  }
+
+  async deleteTask(id: number): Promise<void> {
+    const store = await this.getStore('tasks', 'readwrite');
+    return new Promise((resolve, reject) => {
+      const getRequest = store.get(id);
+      getRequest.onsuccess = () => {
+        if (!getRequest.result) {
+          reject(new Error('Задача не найдена'));
+          return;
+        }
+        const deleteRequest = store.delete(id);
+        deleteRequest.onsuccess = () => resolve();
+        deleteRequest.onerror = () => reject(deleteRequest.error);
+      };
+      getRequest.onerror = () => reject(getRequest.error);
     });
   }
 
