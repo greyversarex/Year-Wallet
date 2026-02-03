@@ -12,6 +12,13 @@ export const transactions = pgTable("transactions", {
   description: text("description"),
 });
 
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  date: timestamp("date").notNull(),
+  name: text("name").notNull(),
+  completed: boolean("completed").default(false),
+});
+
 export const settings = pgTable("settings", {
   id: serial("id").primaryKey(),
   initialBalance: integer("initial_balance").default(0).notNull(),
@@ -26,7 +33,15 @@ export const insertTransactionSchema = createInsertSchema(transactions)
 
 export const insertSettingsSchema = createInsertSchema(settings).omit({ id: true });
 
+export const insertTaskSchema = createInsertSchema(tasks)
+  .omit({ id: true })
+  .extend({
+    date: z.coerce.date(),
+  });
+
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Settings = typeof settings.$inferSelect;
 export type InsertSettings = z.infer<typeof insertSettingsSchema>;
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
