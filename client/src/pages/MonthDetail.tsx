@@ -1,14 +1,17 @@
 import { useState, useMemo } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useTransactions } from "@/hooks/use-transactions";
+import { useTasks, useUpdateTask } from "@/hooks/use-tasks";
 import { TransactionModal } from "@/components/TransactionModal";
+import { TaskModal } from "@/components/TaskModal";
 import { formatCurrency, MONTHS } from "@/lib/utils";
-import { ArrowLeft, Plus, PieChart as PieChartIcon, List, ChevronRight } from "lucide-react";
+import { ArrowLeft, Plus, PieChart as PieChartIcon, List, ChevronRight, CheckSquare, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { format, getDaysInMonth } from "date-fns";
 import { cn } from "@/lib/utils";
-import { type Transaction } from "@shared/schema";
+import { type Transaction, type Task } from "@shared/schema";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { motion, AnimatePresence } from "framer-motion";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
@@ -31,10 +34,15 @@ export default function MonthDetail() {
   const [match, params] = useRoute("/month/:year/:monthIndex");
   const [_, setLocation] = useLocation();
   const { data: allTransactions } = useTransactions();
+  const { data: allTasks } = useTasks();
+  const updateTaskMutation = useUpdateTask();
   
+  const [mainTab, setMainTab] = useState<'tasks' | 'finance'>('tasks');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [viewMode, setViewMode] = useState<'transactions' | 'analytics'>('transactions');
 
   if (!match || !params) return null;
@@ -64,6 +72,25 @@ export default function MonthDetail() {
     });
     return map;
   }, [monthTransactions]);
+
+  const monthTasks = useMemo(() => {
+    if (!allTasks) return [];
+    return allTasks.filter(t => {
+      const d = new Date(t.date);
+      return d.getFullYear() === year && d.getMonth() === monthIndex;
+    });
+  }, [allTasks, year, monthIndex]);
+
+  const tasksByDay = useMemo(() => {
+    const map = new Map<number, Task[]>();
+    monthTasks.forEach(t => {
+      const day = new Date(t.date).getDate();
+      const list = map.get(day) || [];
+      list.push(t);
+      map.set(day, list);
+    });
+    return map;
+  }, [monthTasks]);
 
   // Analytics Calculations
   const expenses = useMemo(() => monthTransactions.filter(t => t.type === 'expense'), [monthTransactions]);
@@ -110,6 +137,25 @@ export default function MonthDetail() {
     setIsModalOpen(true);
   };
 
+  const handleAddTask = (day?: number) => {
+    const date = day 
+      ? new Date(year, monthIndex, day)
+      : new Date(year, monthIndex, 1);
+    setSelectedDate(date);
+    setEditingTask(null);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleEditTask = (t: Task) => {
+    setEditingTask(t);
+    setSelectedDate(new Date(t.date));
+    setIsTaskModalOpen(true);
+  };
+
+  const handleToggleTask = (task: Task) => {
+    updateTaskMutation.mutate({ id: task.id, completed: !task.completed });
+  };
+
   return (
     <div className="min-h-screen bg-[#f8f9fa] flex flex-col h-screen overflow-hidden">
       {/* Header */}
@@ -136,41 +182,70 @@ export default function MonthDetail() {
           </div>
 
           <div className="flex items-center gap-4">
-             {/* View Mode Toggle */}
+             {/* Main Tab Toggle - Tasks/Finance */}
              <div className="bg-muted p-1 rounded-xl flex gap-1">
                <Button
-                 variant={viewMode === 'transactions' ? 'default' : 'ghost'}
+                 variant={mainTab === 'tasks' ? 'default' : 'ghost'}
                  size="sm"
-                 onClick={() => setViewMode('transactions')}
-                 className="rounded-lg h-8 px-3"
+                 onClick={() => setMainTab('tasks')}
+                 className="rounded-lg"
+                 data-testid="button-tab-tasks"
                >
-                 <List className="w-4 h-4 mr-2" />
-                 Траты
+                 <CheckSquare className="w-4 h-4 mr-2" />
+                 Задачи
                </Button>
                <Button
-                 variant={viewMode === 'analytics' ? 'default' : 'ghost'}
+                 variant={mainTab === 'finance' ? 'default' : 'ghost'}
                  size="sm"
-                 onClick={() => setViewMode('analytics')}
-                 className="rounded-lg h-8 px-3"
+                 onClick={() => setMainTab('finance')}
+                 className="rounded-lg"
+                 data-testid="button-tab-finance"
                >
-                 <PieChartIcon className="w-4 h-4 mr-2" />
-                 Анализ
+                 <Wallet className="w-4 h-4 mr-2" />
+                 Финансы
                </Button>
              </div>
 
-          <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-2 rounded-xl border border-border">
-            <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Баланс</div>
-            <div className={cn(
-              "text-lg font-mono font-bold leading-none mt-1",
-              (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
-            )}>
-              {formatCurrency(totalIncome - totalExpense)}
+             {/* Finance sub-tabs - only show when on finance tab */}
+             {mainTab === 'finance' && (
+               <div className="bg-muted p-1 rounded-xl flex gap-1">
+                 <Button
+                   variant={viewMode === 'transactions' ? 'default' : 'ghost'}
+                   size="sm"
+                   onClick={() => setViewMode('transactions')}
+                   className="rounded-lg h-8 px-3"
+                 >
+                   <List className="w-4 h-4 mr-2" />
+                   Траты
+                 </Button>
+                 <Button
+                   variant={viewMode === 'analytics' ? 'default' : 'ghost'}
+                   size="sm"
+                   onClick={() => setViewMode('analytics')}
+                   className="rounded-lg h-8 px-3"
+                 >
+                   <PieChartIcon className="w-4 h-4 mr-2" />
+                   Анализ
+                 </Button>
+               </div>
+             )}
+
+          {mainTab === 'finance' && (
+            <div className="hidden sm:block text-right bg-white dark:bg-card px-4 py-2 rounded-xl border border-border">
+              <div className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Баланс</div>
+              <div className={cn(
+                "text-lg font-mono font-bold leading-none mt-1",
+                (totalIncome - totalExpense) >= 0 ? "text-[hsl(var(--income))]" : "text-[hsl(var(--expense))]"
+              )}>
+                {formatCurrency(totalIncome - totalExpense)}
+              </div>
             </div>
-          </div>
+          )}
              
              <Button 
-               onClick={() => handleAddTransaction()} 
-               className="rounded-xl shadow-lg bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--primary))/80] hover:shadow-xl transition-all hover:scale-105"
+               onClick={() => mainTab === 'tasks' ? handleAddTask() : handleAddTransaction()} 
+               className="rounded-xl shadow-lg"
+               data-testid="button-add-item"
              >
                <Plus className="w-4 h-4 mr-2" />
                Добавить
@@ -182,7 +257,101 @@ export default function MonthDetail() {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden max-w-7xl mx-auto w-full bg-gradient-to-br from-[#f8f9fa] via-[#f1f3f5] to-[#e9ecef] shadow-2xl">
         <AnimatePresence mode="wait">
-          {viewMode === 'transactions' ? (
+          {mainTab === 'tasks' ? (
+            <motion.div 
+              key="tasks"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex-1 overflow-y-auto custom-scrollbar"
+            >
+              <div className="flex w-full min-h-full">
+                <div className="w-full flex flex-col">
+                  {days.map(day => {
+                    const dayTasks = tasksByDay.get(day) || [];
+                    const date = new Date(year, monthIndex, day);
+                    const isToday = new Date().toDateString() === date.toDateString();
+                    
+                    return (
+                      <div 
+                        key={day} 
+                        className={cn(
+                          "flex group border-b border-black/[0.03] transition-colors min-h-[80px]",
+                          isToday ? "bg-primary/5" : "hover:bg-white/40"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-20 sm:w-28 flex-shrink-0 flex flex-col items-center justify-center border-r border-black/[0.03] relative",
+                          isToday ? "border-r-primary border-r-4 bg-white/60" : "bg-white/20"
+                        )}>
+                          <span className={cn(
+                            "text-[10px] uppercase font-bold tracking-tighter mb-1",
+                            isToday ? "text-primary" : "text-muted-foreground/60"
+                          )}>
+                            {ru[format(date, 'EEE') as keyof typeof ru] || format(date, 'EEE')}
+                          </span>
+                          <span className={cn(
+                            "text-3xl font-display font-black",
+                            isToday ? "text-primary" : "text-foreground"
+                          )}>
+                            {day}
+                          </span>
+                          
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 scale-75"
+                            onClick={() => handleAddTask(day)}
+                            data-testid={`button-add-task-day-${day}`}
+                          >
+                            <Plus className="w-4 h-4" />
+                          </Button>
+                        </div>
+
+                        <div className="flex-1 p-4 sm:p-6">
+                          {dayTasks.length === 0 ? (
+                            <div className="h-full flex items-center">
+                              <span className="text-xs text-muted-foreground/40 font-medium italic">Нет задач</span>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {dayTasks.map(task => (
+                                <div 
+                                  key={task.id} 
+                                  className={cn(
+                                    "flex items-center gap-3 p-3 rounded-xl border cursor-pointer hover-elevate",
+                                    task.completed 
+                                      ? "bg-muted/50 border-muted" 
+                                      : "bg-white border-border/50"
+                                  )}
+                                  data-testid={`task-item-${task.id}`}
+                                >
+                                  <Checkbox 
+                                    checked={task.completed ?? false}
+                                    onCheckedChange={() => handleToggleTask(task)}
+                                    data-testid={`checkbox-task-${task.id}`}
+                                  />
+                                  <span 
+                                    onClick={() => handleEditTask(task)}
+                                    className={cn(
+                                      "flex-1 text-base font-medium",
+                                      task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                                    )}
+                                  >
+                                    {task.name}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          ) : viewMode === 'transactions' ? (
             <motion.div 
               key="transactions"
               initial={{ opacity: 0 }}
@@ -373,6 +542,13 @@ export default function MonthDetail() {
         onClose={() => setIsModalOpen(false)} 
         defaultDate={selectedDate}
         transaction={editingTransaction}
+      />
+
+      <TaskModal
+        isOpen={isTaskModalOpen}
+        onClose={() => setIsTaskModalOpen(false)}
+        defaultDate={selectedDate}
+        task={editingTask}
       />
     </div>
   );
